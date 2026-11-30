@@ -1,0 +1,64 @@
+"""Role-based access control. Same matrix as the front end, but enforced on the server."""
+from functools import wraps
+
+from flask import g
+from flask_jwt_extended import get_jwt_identity, jwt_required
+
+from .errors import ApiError
+from .utils import get_repo
+
+PERMISSIONS = {
+    "student": {"queue.view", "ticket.create", "ticket.cancel.own"},
+    "staff": {"queue.view", "queue.call", "queue.complete", "walkin.issue"},
+    "admin": {"queue.view", "capacity.set", "reports.view", "accounts.manage", "data.reset",
+              "calendar.manage"},
+}
+
+PERMISSION_LABELS = {
+    "queue.view": "View the live queue board",
+    "ticket.create": "Get a queue number",
+    "ticket.cancel.own": "Cancel own number",
+    "queue.call": "Call next student (own office only)",
+    "queue.complete": "Mark done or no-show (own office only)",
+    "walkin.issue": "Issue walk-in number (own office only)",
+    "capacity.set": "Set students to accommodate",
+    "reports.view": "View reports",
+    "accounts.manage": "Manage staff and admin accounts",
+    "data.reset": "Clear today's numbers",
+    "calendar.manage": "Manage holidays and closures",
+}
+
+
+def has_permission(role, permission):
+    return permission in PERMISSIONS.get(role, ())
+
+
+def permission_matrix():
+    return [{"permission": p, "label": label,
+             "roles": [r for r in ("student", "staff", "admin") if has_permission(r, p)]}
+            for p, label in PERMISSION_LABELS.items()]
+
+
+def current_user():
+    """The account behind the login token, read fresh so removed accounts lose access at once."""
+    return get_repo().get_user(get_jwt_identity())
+
+
+def require_permission(permission, scope_office=False):
+    """Protect a route. The caller must be logged in and their role must hold `permission`.
+    With scope_office=True, staff may only act on their own office (route needs <office_id>)."""
+    def decorator(fn):
+        @wraps(fn)
+        def wrapper(*args, **kwargs):
+            user = current_user()
+            if user is None:
+                raise ApiError(401, "This account no longer exists. Please sign in again.", "unauthorized")
+            if not has_permission(user["role"], permission):
+                raise ApiError(403, "Your role isn't allowed to do that.", "forbidden")
+            if scope_office and user["role"] == "staff":
+                if str(kwargs.get("office_id", "")).upper() != user.get("office"):
+                    raise ApiError(403, "You can only manage your own office.", "forbidden")
+            g.user = user
+            return fn(*args, **kwargs)
+        return jwt_required()(wrapper)
+    return decorator

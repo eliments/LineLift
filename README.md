@@ -3,12 +3,16 @@
 Web-based queue and appointment management system for CSPC campus offices
 (Registrar, Cashier, ID Validation).
 
+## Parts
+* `frontend/` - the app, built with **Flet** (Python). Dashboard, sign-in, student, staff and admin screens. See `frontend/README.md`
+* `backend/` - **Flask** API: accounts, RBAC, queue rules, closed days, reports. Runs without a database (in-memory) until the database part is added. See `backend/README.md`
+* `index.html`, `css/`, `js/`, `assets/` - the first HTML/JavaScript prototype of the screens, kept for reference. It keeps its data in the browser and does not use the backend
+
 ## Run it
+Start the backend, then the app (full steps are in `frontend/README.md`):
 
-Open `index.html` in a browser, or serve the folder:
-
-&#x20;   python3 -m http.server 8000     # then visit http://localhost:8000
-
+    cd backend  && pip install -r requirements.txt && python app.py      # terminal 1
+    cd frontend && pip install -r requirements.txt && python main.py     # terminal 2
 
 ## Demo accounts
 
@@ -20,12 +24,7 @@ Open `index.html` in a browser, or serve the folder:
 
 Students can register their own account (student role only).
 
-## Structure
-
-* `index.html` - dashboard, loading screen and app shell
-* `css/style.css` - styles (gradient theme, responsive layout)
-* `js/app.js` - queue logic, RBAC permission matrix, calendar, views
-* `assets/` - CSPC logo, team photos, loading-screen background
-
-## 
-
+## Notes
+The backend holds all the rules and the permission checks (RBAC), so the Flet app only shows what the
+server allows. Data is kept in memory for now and is lost when the backend stops. The database layer is
+plugged in through `backend/linelift/repository.py` (see `backend/README.md`).

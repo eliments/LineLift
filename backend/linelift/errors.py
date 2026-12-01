@@ -21,3 +21,6 @@ class NoOneServing(DomainError): ...        # nobody is being served
 class NotFound(DomainError): ...
 class NotCancellable(DomainError): ...      # ticket is no longer "waiting"
 class DuplicateUser(DomainError): ...
+class SlotFull(DomainError): ...            # the appointment time already has its maximum bookings
+class AlreadyBooked(DomainError): ...       # student already has an upcoming appointment with this office
+class NotBookable(DomainError): ...         # appointment is not in "booked" status any more

@@ -57,5 +57,5 @@ def walk_in(office_id):
     data = data if isinstance(data, dict) else {}
     name = data["name"].strip()[:80] if isinstance(data.get("name"), str) else None
     service = data["service"] if isinstance(data.get("service"), str) else None
-    ticket = q.issue_walk_in(get_repo(), office_id, name or None, service, now_local())
+    ticket = q.issue_walk_in(get_repo(), office_id, name or None, service.strip() if service else None, now_local())
     return jsonify(ticket=q.ticket_view(ticket, True)), 201

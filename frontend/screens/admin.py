@@ -7,13 +7,14 @@ from widgets import CalendarPanel, ClosedBanner, Live, back_button, mounted
 
 
 def office_settings(app, o, issued):
-    cap = T.field("Students to accommodate", value=str(o["capacity"]), keyboard_type=ft.KeyboardType.NUMBER)
-    avg = T.field("Minutes per student (for wait estimates)", value=str(o["avg_minutes"]),
-                  keyboard_type=ft.KeyboardType.NUMBER)
+    number = ft.KeyboardType.NUMBER
+    cap = T.field(value=str(o["capacity"]), keyboard_type=number)
+    avg = T.field(value=str(o["avg_minutes"]), keyboard_type=number)
+    slot = T.field(value=str(o.get("slot_capacity", 5)), keyboard_type=number)
 
     def save(e):
         try:
-            app.api.set_office(o["id"], int(cap.value), int(avg.value))
+            app.api.set_office(o["id"], int(cap.value), int(avg.value), int(slot.value))
             app.toast(f"{o['name']} will accept {cap.value} students today.")
             app.refresh_now()
         except ValueError:
@@ -21,7 +22,11 @@ def office_settings(app, o, issued):
         except ApiError as err:
             app.toast(err.message, True)
     return T.outlined(ft.Column(spacing=8, controls=[
-        T.h3(o["name"]), T.muted(f"{issued} issued so far"), cap, avg, ft.Row([T.primary("Save", save)])],
+        T.h3(o["name"]), T.muted(f"{issued} {'number' if issued == 1 else 'numbers'} issued so far today", 15),
+        T.labeled("Students to accommodate per day", cap, note="How many numbers this office gives out each day."),
+        T.labeled("Minutes per student", avg, note="Used to estimate each student's waiting time."),
+        T.labeled("Appointments per time slot", slot, note="How many students may book the same appointment time."),
+        ft.Row([T.primary("Save changes", save)])],
         horizontal_alignment=T.STRETCH))
 
 
@@ -56,10 +61,10 @@ class AccountsPanel:
     def __init__(self, app, offices):
         self.app, self.offices = app, offices
         self.root = ft.Column(spacing=12)
-        self.username, self.name = T.field("Username"), T.field("Full name")
-        self.password = T.field("Password (6+ characters)", password=True, can_reveal_password=True)
-        self.role = T.dropdown("Role", [("staff", "Office staff"), ("admin", "Administrator")], "staff")
-        self.office = T.dropdown("Assigned office (staff only)", [(o["id"], o["name"]) for o in offices], offices[0]["id"])
+        self.username, self.name = T.field("e.g. registrar2"), T.field("e.g. Maria Santos")
+        self.password = T.field("At least 6 characters", password=True, can_reveal_password=True)
+        self.role = T.dropdown([("staff", "Office staff"), ("admin", "Administrator")], "staff")
+        self.office = T.dropdown([(o["id"], o["name"]) for o in offices], offices[0]["id"])
         self.load()
 
     def create(self, e):
@@ -91,8 +96,13 @@ class AccountsPanel:
         rows = [ft.Row([ft.Column(spacing=0, expand=True, controls=[
             T.text(u["name"], 15, T.W.W_600), T.muted(f"{u['username']} · {u['role']} · {names.get(u['office'], 'All offices')}", 12)]),
             T.danger("Remove", lambda e, n=u["username"]: self.remove(n))]) for u in data["users"]]
-        form = T.outlined(ft.Column(spacing=8, controls=[T.h3("Add staff or admin account"), self.username, self.name,
-                                                         self.password, self.role, self.office,
+        form = T.outlined(ft.Column(spacing=8, controls=[T.h3("Add staff or admin account"),
+                                                         T.labeled("Username", self.username),
+                                                         T.labeled("Full name", self.name),
+                                                         T.labeled("Password", self.password),
+                                                         T.labeled("Role", self.role),
+                                                         T.labeled("Assigned office", self.office,
+                                                                   note="Only used for office staff accounts."),
                                                          ft.Row([T.primary("Create account", self.create)])],
                                                          horizontal_alignment=T.STRETCH))
         listing = T.outlined(ft.Column(spacing=10, controls=[T.h3("Staff and admin accounts"),

@@ -92,15 +92,40 @@ class Api:
     def complete(self, office_id, result):
         return self._call("POST", f"/offices/{office_id}/complete", {"result": result})["ticket"]
 
-    def walk_in(self, office_id, name):
-        return self._call("POST", f"/offices/{office_id}/walk-in", {"name": name})["ticket"]
+    def walk_in(self, office_id, name, service):
+        return self._call("POST", f"/offices/{office_id}/walk-in", {"name": name, "service": service})["ticket"]
+
+    def office_appointments(self, office_id):
+        return self._cached(f"appts:{office_id}",
+                            lambda: self._call("GET", f"/offices/{office_id}/appointments")["appointments"])
+
+    # ---- appointments (student) -------------------------------------------------
+    def booking_days(self):
+        return self._call("GET", "/booking/days")["days"]
+
+    def slots(self, office_id, date_iso):
+        return self._call("GET", f"/offices/{office_id}/slots", params={"date": date_iso})
+
+    def book(self, office_id, date_iso, time_text, service):
+        return self._call("POST", "/appointments", {"office": office_id, "date": date_iso, "time": time_text,
+                                                    "service": service})["appointment"]
+
+    def my_appointments(self):
+        return self._call("GET", "/appointments/mine")["appointments"]
+
+    def cancel_appointment(self, appointment_id):
+        return self._call("DELETE", f"/appointments/{appointment_id}")
+
+    def check_in(self, appointment_id):
+        return self._call("POST", f"/appointments/{appointment_id}/check-in")
 
     # ---- admin ----------------------------------------------------------------
     def admin_offices(self):
         return self._call("GET", "/admin/offices")["offices"]
 
-    def set_office(self, office_id, capacity, avg_minutes):
-        return self._call("PATCH", f"/admin/offices/{office_id}", {"capacity": capacity, "avg_minutes": avg_minutes})
+    def set_office(self, office_id, capacity, avg_minutes, slot_capacity):
+        return self._call("PATCH", f"/admin/offices/{office_id}",
+                          {"capacity": capacity, "avg_minutes": avg_minutes, "slot_capacity": slot_capacity})
 
     def report(self):
         return self._call("GET", "/admin/report")

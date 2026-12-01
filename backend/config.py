@@ -24,6 +24,13 @@ class Config:
         "http://localhost:8000,http://127.0.0.1:8000,http://localhost:5500,http://127.0.0.1:5500",
     ).split(",")
 
+    # Appointment booking rules (campus time). Slots touching the lunch break are not offered.
+    APPT_OPEN, APPT_CLOSE = "08:00", "17:00"
+    APPT_LUNCH = ("12:00", "13:00")
+    APPT_SLOT_MINUTES = 30          # length of one bookable time
+    APPT_DAYS_AHEAD = 14            # how far ahead students may book
+    APPT_CHECKIN_EARLY = 15         # minutes before the time that check-in opens
+
     # Which data store to use. "memory" keeps everything in RAM (lost on restart).
     # To plug in a real database, see build_repository() in linelift/__init__.py.
     REPOSITORY = "memory"

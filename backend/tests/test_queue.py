@@ -1,6 +1,6 @@
 import threading
 
-from conftest import TZ
+from conftest import TZ, walk_in
 from linelift import queue_service
 from linelift.errors import ApiError
 from datetime import datetime
@@ -35,7 +35,7 @@ def test_one_active_number_per_student_and_cancel_frees_the_slot(client, student
 
 def test_wait_estimate_and_near_alert(client, student, registrar):
     for i in range(3):   # three walk-ins ahead of the student
-        client.post("/api/offices/REG/walk-in", headers=registrar, json={"name": f"Walk {i}"})
+        walk_in(client, registrar, name=f"Walk {i}")
     get_number(client, student)
     mine = client.get("/api/tickets/mine", headers=student).json["ticket"]
     assert mine["ahead"] == 3 and mine["estimated_wait_minutes"] == 18 and mine["near"] is True
@@ -43,7 +43,7 @@ def test_wait_estimate_and_near_alert(client, student, registrar):
 
 def test_numbers_are_called_in_order_and_one_at_a_time(client, registrar):
     for _ in range(2):
-        client.post("/api/offices/REG/walk-in", headers=registrar)
+        walk_in(client, registrar)
     assert client.post("/api/offices/REG/call-next", headers=registrar).json["ticket"]["number"] == 1
     assert client.post("/api/offices/REG/call-next", headers=registrar).status_code == 409   # still serving #1
     client.post("/api/offices/REG/complete", headers=registrar, json={"result": "no_show"})
@@ -67,7 +67,7 @@ def test_unknown_service_and_office(client, student):
 def test_daily_limit_set_by_admin(client, admin, registrar, student):
     assert client.patch("/api/admin/offices/REG", headers=admin, json={"capacity": 2}).status_code == 200
     for _ in range(2):
-        assert client.post("/api/offices/REG/walk-in", headers=registrar).status_code == 201
+        assert walk_in(client, registrar).status_code == 201
     r = get_number(client, student)
     assert r.status_code == 409 and r.json["error"]["code"] == "limit_reached"
     assert client.get("/api/board").json["offices"][0]["full"] is True
@@ -96,7 +96,7 @@ def test_limit_holds_when_many_students_race(app, repo):
 
 def test_report_counts(client, student, registrar, admin, clock):
     get_number(client, student)
-    client.post("/api/offices/REG/walk-in", headers=registrar)
+    walk_in(client, registrar)
     client.post("/api/offices/REG/call-next", headers=registrar)
     clock.now = clock.now.replace(minute=6)
     client.post("/api/offices/REG/complete", headers=registrar, json={"result": "done"})
@@ -108,6 +108,16 @@ def test_report_counts(client, student, registrar, admin, clock):
 
 
 def test_admin_reset_today(client, admin, registrar):
-    client.post("/api/offices/REG/walk-in", headers=registrar)
+    walk_in(client, registrar)
     assert client.post("/api/admin/reset-today", headers=admin).status_code == 200
     assert client.get("/api/board").json["offices"][0]["issued"] == 0
+
+
+def test_walk_in_must_say_which_service_the_student_wants(client, registrar):
+    no_service = client.post("/api/offices/REG/walk-in", headers=registrar, json={"name": "Someone"})
+    assert no_service.status_code == 400 and no_service.json["error"]["code"] == "service_required"
+    assert client.post("/api/offices/REG/walk-in", headers=registrar, json={"service": "Haircut"}).status_code == 400
+    r = walk_in(client, registrar, service="Good Moral Certificate")
+    assert r.status_code == 201 and r.json["ticket"]["service"] == "Good Moral Certificate"
+    waiting = client.get("/api/offices/REG/queue", headers=registrar).json["waiting"]
+    assert waiting[0]["service"] == "Good Moral Certificate"

@@ -46,30 +46,63 @@ class WaitingPanel(Live):
         rows = [T.outlined(ft.Column(spacing=2, controls=[
             ft.Row([T.text(t["code"], 17, T.W.W_800), T.text(f"{t['waited_minutes']} min", 14, color=T.SOFT)],
                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
-            T.text(t["name"] + ("  (walk-in)" if t["walk_in"] else ""), 15), T.muted(t["service"], 13)]), padding=12)
+            T.text(t["name"] + ("  (walk-in)" if t["walk_in"] else ""), 15), T.muted(t["service"], 13),
+            *([ft.Row([T.chip(f"Appointment {t['slot_time']}", T.PINK)])] if t["appointment"] else [])]), padding=12)
             for t in q["waiting"]] or [T.muted("Nobody is waiting right now.")]
         return ft.Column([T.h2(f"Waiting ({len(q['waiting'])})"), *rows], spacing=8)
 
 
-def walk_in_card(app, office, panels):
-    name = T.field("Student name (optional)", expand=not app.mobile)
+def walk_in_card(app, office):
+    services = next((o["services"] for o in app.api.board()["offices"] if o["id"] == office), [])
+    name = T.field("Student's name")
+    service = T.dropdown([(x, x) for x in services], None, hint="Choose a service", expand=True)
 
     def issue(e):
+        if not service.value:
+            app.toast("Choose the service the student wants.", True)
+            return
         try:
-            t = app.api.walk_in(office, name.value.strip())
-            name.value = ""
-            app.toast(f"Walk-in number {t['code']} issued.")
+            t = app.api.walk_in(office, name.value.strip(), service.value)
+            name.value, service.value = "", None
+            app.toast(f"Walk-in number {t['code']} issued for {t['service']}.")
             app.refresh_now()
+            name.update()
+            service.update()
         except ApiError as err:
             app.toast(err.message, True)
-    return T.outlined(ft.Column(spacing=8, controls=[
-        T.h3("Issue walk-in number"), T.muted("For students without a phone or internet."),
-        T.actions(app.mobile, name, T.navy("Issue number", issue))], horizontal_alignment=T.STRETCH))
+    return T.outlined(ft.Column(spacing=10, horizontal_alignment=T.STRETCH, controls=[
+        T.h3("Issue walk-in number"),
+        T.muted("For students without a phone or internet. Ask the student what they need first."),
+        T.labeled("Student name (optional)", name),
+        T.labeled("Service the student wants", ft.Row([service])),
+        ft.Row([T.navy("Issue number", issue)])]))
+
+
+class AppointmentsPanel(Live):
+    """Today's appointments for this office (who booked which time, and who has checked in)."""
+
+    def __init__(self, app, office):
+        self.office = office
+        super().__init__(app)
+
+    def fetch(self):
+        return self.app.api.office_appointments(self.office)
+
+    def build(self, rows):
+        chips = {"booked": ("Booked", T.GOLD, T.DEEP), "checked_in": ("Checked in", "#2E9E6B", T.WHITE),
+                 "missed": ("Missed", "#B3261E", T.WHITE), "closed": ("Closed", "#B3261E", T.WHITE)}
+        items = [T.outlined(ft.Column(spacing=2, controls=[
+            ft.Row([T.text(a["time"], 17, T.W.W_800), T.chip(*chips.get(a["status"], (a["status"], T.GOLD, T.DEEP)))],
+                   alignment=ft.MainAxisAlignment.SPACE_BETWEEN),
+            T.text(a["name"], 15), T.muted(a["service"], 13)]), padding=12) for a in rows] \
+            or [T.muted("No appointments today.")]
+        return ft.Column([T.h2(f"Today's appointments ({len(rows)})"), *items], spacing=8)
 
 
 def build(app):
     office = app.me["office"]
     title = next((o["name"] for o in app.api.board()["offices"] if o["id"] == office), office)
     serving, waiting = ServingPanel(app, office), WaitingPanel(app, office)
-    return [ClosedBanner(app).box, T.h2(f"{title} window"), serving.box, walk_in_card(app, office, (serving, waiting)),
-            waiting.box, T.h2("Transaction calendar"), CalendarPanel(app).root, back_button(app)]
+    return [ClosedBanner(app).box, T.h2(f"{title} window"), serving.box, walk_in_card(app, office),
+            waiting.box, AppointmentsPanel(app, office).box, T.h2("Transaction calendar"),
+            CalendarPanel(app).root, back_button(app)]

@@ -27,8 +27,10 @@ def update_office(office_id):
         fields["capacity"] = integer(data, "capacity", 0, 1000)
     if "avg_minutes" in data:
         fields["avg_minutes"] = integer(data, "avg_minutes", 1, 120)
+    if "slot_capacity" in data:
+        fields["slot_capacity"] = integer(data, "slot_capacity", 1, 100)
     if not fields:
-        raise ApiError(400, "Send 'capacity' and/or 'avg_minutes'.", "bad_request")
+        raise ApiError(400, "Send 'capacity', 'avg_minutes' and/or 'slot_capacity'.", "bad_request")
     return jsonify(office=repo.update_office(office_id.upper(), **fields))
 
 

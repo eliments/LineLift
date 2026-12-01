@@ -93,8 +93,8 @@ class CalendarPanel:
             today = dt.date.today()
         self.today_iso, self.year, self.month = today.isoformat(), today.year, today.month
         self.root = ft.Column(spacing=14)
-        self.date_box = T.field("Date (YYYY-MM-DD)", width=190)
-        self.name_box = T.field("Reason")
+        self.date_box = T.field("2026-12-26", width=190)
+        self.name_box = T.field("e.g. Foundation Day")
         self.load()
 
     def load(self):
@@ -164,8 +164,10 @@ class CalendarPanel:
                    T.muted("There are no transactions on Saturdays, Sundays and holidays."),
                    T.h3("Closed this month"), *listing]
         if self.admin:
-            details += [ft.Row([self.date_box, T.ghost("Pick date", self.pick_date)]), self.name_box,
-                        ft.Row([T.primary("Add closure", self.add)])]
+            details += [T.h3("Add a closed day"),
+                        ft.Row([T.labeled("Date (YYYY-MM-DD)", self.date_box), T.ghost("Pick date", self.pick_date)],
+                               vertical_alignment=ft.CrossAxisAlignment.END),
+                        T.labeled("Reason", self.name_box), ft.Row([T.primary("Add closure", self.add)])]
         nav = ft.Row([ft.IconButton(icon=ft.Icons.CHEVRON_LEFT, icon_color=T.WHITE, on_click=lambda e: self.move(-1)),
                       T.h3(title),
                       ft.IconButton(icon=ft.Icons.CHEVRON_RIGHT, icon_color=T.WHITE, on_click=lambda e: self.move(1))],

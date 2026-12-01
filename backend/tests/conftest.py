@@ -64,3 +64,10 @@ def cashier(client):
 @pytest.fixture
 def admin(client):
     return sign_in(client, "admin", "admin123")
+
+
+def walk_in(client, headers, office="REG", name="Walk-in student", service=None):
+    """Staff issue a walk-in number. The student decides the service, so one is always sent."""
+    default = {"REG": "Request TOR", "CSH": "RLE", "IDV": "ID Validation"}[office]
+    return client.post(f"/api/offices/{office}/walk-in", headers=headers,
+                       json={"name": name, "service": service or default})

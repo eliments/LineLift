@@ -3,14 +3,18 @@ import flet as ft
 
 import theme as T
 
-TEAM = [  # name, role, email, photo
-    ("Carla Eloisa Relorcasa", "Developer 1", "carelorcasa@my.cspc.edu.ph", "carla.jpg"),
-    ("Dean Victor Flores", "Developer 2", "deflores@my.cspc.edu.ph", "dean.jpg"),
-    ("Joseph Ryan Peñaflor", "Developer 3", "jopenaflor@my.cspc.edu.ph", "joseph.jpg"),
+TEAM = [  # name, developer number, role, what they do, email, photo
+    ("Carla Eloisa Relorcasa", "Developer 1", "UI / Frontend Developer",
+     "Designs and builds the screens and the user experience.", "carelorcasa@my.cspc.edu.ph", "carla.jpg"),
+    ("Joseph Ryan Peñaflor", "Developer 2", "Backend Developer",
+     "Builds the Flask API, access control (RBAC) and the queue and appointment rules.",
+     "jopenaflor@my.cspc.edu.ph", "joseph.jpg"),
+    ("Dean Victor Flores", "Developer 3", "Database Developer",
+     "Designs and connects the database that stores the system's data.", "deflores@my.cspc.edu.ph", "dean.jpg"),
 ]
 
 
-def member(name, role, email, photo, mobile):
+def member(name, number, role, duty, email, photo, mobile):
     w, h = (80, 107) if mobile else (132, 176)
     return ft.Container(
         padding=ft.Padding.symmetric(horizontal=10 if mobile else 14, vertical=8 if mobile else 10),
@@ -19,7 +23,8 @@ def member(name, role, email, photo, mobile):
             ft.Image(src=photo, width=w, height=h, fit=ft.BoxFit.CONTAIN, border_radius=ft.BorderRadius.all(10)),
             ft.Column(spacing=3, expand=True, controls=[
                 T.text(name, 16 if mobile else 18, T.W.W_700),
-                T.text(role, 14, T.W.W_600, T.PINK),
+                T.text(f"{number} · {role}", 14, T.W.W_600, T.PINK),
+                T.muted(duty, 12 if mobile else 13),
                 ft.Container(content=T.muted(email, 11 if mobile else 13), url=f"mailto:{email}")])]))
 
 

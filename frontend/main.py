@@ -9,7 +9,7 @@ import theme as T
 from api import Api, ApiError
 from screens import admin, auth, home, splash, staff, student
 
-FOOTER = ("© 2026 LineLift • Developed by Carla Eloisa Relorcasa, Dean Victor Flores and Joseph Ryan Peñaflor")
+FOOTER = ("© 2026 LineLift • Developed by Carla Eloisa Relorcasa, Joseph Ryan Peñaflor and Dean Victor Flores")
 MARGIN = 12   # gap between the window edge and the outlined frame
 
 

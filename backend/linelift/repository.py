@@ -8,17 +8,30 @@ Nothing else in the project needs to change. memory_repo.py is a complete workin
 
 Data shapes (plain dicts):
   user    {"username", "name", "role": student|staff|admin, "office": "REG"|None, "password_hash"}
-  office  {"id", "name", "capacity", "avg_minutes", "services": [str]}
+  office  {"id", "name", "capacity", "avg_minutes", "slot_capacity", "services": [str]}
   ticket  {"id", "office", "number", "day": "YYYY-MM-DD", "name", "student_id", "service",
            "status": waiting|serving|done|no_show|cancelled, "walk_in": bool,
-           "created_at", "called_at", "done_at"}     (timestamps are timezone-aware datetimes)
+           "created_at", "called_at", "done_at",
+           "appointment_id": str|None, "slot_start": datetime|None}   (timestamps are timezone-aware datetimes)
+  appointment {"id", "office", "day", "start", "end", "student_id", "name", "service",
+           "status": booked|checked_in|cancelled, "ticket_id": str|None, "created_at"}
   closure {"date": "YYYY-MM-DD", "name"}
 
-IMPORTANT: the four methods marked ATOMIC must run inside one database transaction (or
+WAITING ORDER: use queue_key() below to order waiting tickets. Students who checked in for an appointment
+are served first (by appointment time), then everyone else by number. call_next must follow it.
+
+IMPORTANT: the methods marked ATOMIC must run inside one database transaction (or
 lock the office row) so two requests at the same moment can never break a rule, for
 example 60 students tapping "Get number" together must not push an office past its limit.
 """
 from abc import ABC, abstractmethod
+
+
+def queue_key(ticket):
+    """Sort key for waiting tickets: checked-in appointments first (earliest time), then by number."""
+    if ticket.get("slot_start"):
+        return (0, ticket["slot_start"], ticket["number"])
+    return (1, ticket["number"], 0)
 
 
 class Repository(ABC):
@@ -80,10 +93,38 @@ class Repository(ABC):
     def active_ticket_for(self, student_id, day): """The student's waiting/serving ticket today, or None."""
 
     @abstractmethod
-    def count_issued(self, office_id, day): """Tickets issued today that are not cancelled."""
+    def count_issued(self, office_id, day):
+        """Tickets issued today that are not cancelled. Tickets from appointment check-ins are NOT counted:
+        appointments are outside the daily number limit."""
 
     @abstractmethod
-    def clear_tickets(self, day): """Delete all tickets of that day (admin reset)."""
+    def clear_tickets(self, day):
+        """Delete all tickets of that day (admin reset) and put that day's checked_in appointments back to booked."""
+
+    # ---- appointments ------------------------------------------------------
+    @abstractmethod
+    def book_appointment(self, office_id, start, end, name, student_id, service, capacity, now):
+        """ATOMIC. In one transaction: if "booked"/"checked_in" appointments of this office starting at `start`
+        number >= capacity raise SlotFull; if the student already has a "booked" appointment with this office whose
+        end is still in the future raise AlreadyBooked; otherwise insert it with status "booked" and return it."""
+
+    @abstractmethod
+    def cancel_appointment(self, appointment_id, now):
+        """ATOMIC. Set status "cancelled" only if it is still "booked". Raise NotFound or NotCancellable."""
+
+    @abstractmethod
+    def check_in(self, appointment_id, now):
+        """ATOMIC. The appointment must be "booked" (else NotBookable; NotFound if missing). If the student already has
+        a waiting/serving ticket today raise AlreadyActive. Create a ticket in the office's number sequence that does
+        NOT count towards the daily limit, with appointment_id and slot_start set; set the appointment to "checked_in"
+        with ticket_id. Return (appointment, ticket)."""
+
+    @abstractmethod
+    def get_appointment(self, appointment_id): """Return the appointment or None."""
+
+    @abstractmethod
+    def list_appointments(self, day=None, office_id=None, student_id=None, from_day=None):
+        """Appointments filtered by exact day, office, student, and/or day >= from_day. Ordered by start."""
 
     # ---- closed days (holidays and school closures) ------------------------
     @abstractmethod

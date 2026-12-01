@@ -52,9 +52,9 @@ screens/
   home.py          dashboard: logo, Get Started, preview text, development team
   splash.py        loading screen (logo slides in from the left, title from the right)
   auth.py          sign in / register
-  student.py       get a number, your number, cancel
-  staff.py         call next, done / no-show, walk-in, waiting list (own office only)
-  admin.py         capacity, report, closures, accounts, permission matrix, clear today
+  student.py       get a number, your number, cancel, book appointments, check in
+  staff.py         call next, done / no-show, walk-in (with the service), waiting list, today's appointments (own office only)
+  admin.py         capacity and appointments per time, report, closures, accounts, permission matrix, clear today
 assets/            CSPC logo, team photos, loading-screen background, LineLift mark
 ```
 Pages follow the same history as the old web version: dashboard, then sign-in, then your role's

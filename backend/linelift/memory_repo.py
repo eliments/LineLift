@@ -2,19 +2,19 @@
 import threading
 import uuid
 
-from .errors import (AlreadyActive, DuplicateUser, LimitReached, NoOneServing, NotCancellable,
-                     NotFound, QueueEmpty, ServingInProgress)
-from .repository import Repository
+from .errors import (AlreadyActive, AlreadyBooked, DuplicateUser, LimitReached, NoOneServing, NotBookable,
+                     NotCancellable, NotFound, QueueEmpty, ServingInProgress, SlotFull)
+from .repository import Repository, queue_key
 
 ACTIVE = ("waiting", "serving")
 
 DEFAULT_OFFICES = [
-    {"id": "REG", "name": "Registrar", "capacity": 50, "avg_minutes": 6,
+    {"id": "REG", "name": "Registrar", "capacity": 50, "avg_minutes": 6, "slot_capacity": 5,
      "services": ["Request TOR", "Good Moral Certificate", "Certificate of Registration",
                   "Certificate of Enrollment"]},
-    {"id": "CSH", "name": "Cashier", "capacity": 50, "avg_minutes": 4,
+    {"id": "CSH", "name": "Cashier", "capacity": 50, "avg_minutes": 4, "slot_capacity": 5,
      "services": ["RLE", "Pay Other Fees"]},
-    {"id": "IDV", "name": "ID Validation", "capacity": 50, "avg_minutes": 2,
+    {"id": "IDV", "name": "ID Validation", "capacity": 50, "avg_minutes": 2, "slot_capacity": 8,
      "services": ["ID Validation"]},
 ]
 
@@ -23,6 +23,7 @@ class MemoryRepository(Repository):
     def __init__(self):
         self._lock = threading.RLock()      # one lock = every ATOMIC method is safe across threads
         self._users, self._tickets, self._closures, self._revoked = {}, {}, {}, {}
+        self._appointments = {}
         self._seq = {}                      # (office, day) -> last number issued
         self._offices = {o["id"]: {**o, "services": list(o["services"])} for o in DEFAULT_OFFICES}
 
@@ -72,7 +73,8 @@ class MemoryRepository(Repository):
             self._seq[(office_id, day)] = number
             ticket = {"id": uuid.uuid4().hex[:12], "office": office_id, "number": number, "day": day,
                       "name": name, "student_id": student_id, "service": service, "status": "waiting",
-                      "walk_in": walk_in, "created_at": now, "called_at": None, "done_at": None}
+                      "walk_in": walk_in, "created_at": now, "called_at": None, "done_at": None,
+                      "appointment_id": None, "slot_start": None}
             self._tickets[ticket["id"]] = ticket
             return dict(ticket)
 
@@ -91,7 +93,7 @@ class MemoryRepository(Repository):
             mine = [t for t in self._tickets.values() if t["office"] == office_id and t["day"] == day]
             if any(t["status"] == "serving" for t in mine):
                 raise ServingInProgress(office_id)
-            waiting = sorted((t for t in mine if t["status"] == "waiting"), key=lambda t: t["number"])
+            waiting = sorted((t for t in mine if t["status"] == "waiting"), key=queue_key)
             if not waiting:
                 raise QueueEmpty(office_id)
             waiting[0].update(status="serving", called_at=now)
@@ -128,7 +130,8 @@ class MemoryRepository(Repository):
     def count_issued(self, office_id, day):
         with self._lock:
             return sum(1 for t in self._tickets.values()
-                       if t["office"] == office_id and t["day"] == day and t["status"] != "cancelled")
+                       if t["office"] == office_id and t["day"] == day and t["status"] != "cancelled"
+                       and not t["appointment_id"])
 
     def clear_tickets(self, day):
         with self._lock:
@@ -136,6 +139,66 @@ class MemoryRepository(Repository):
                 del self._tickets[tid]
             for key in [k for k in self._seq if k[1] == day]:
                 del self._seq[key]
+            for a in self._appointments.values():
+                if a["day"] == day and a["status"] == "checked_in":
+                    a.update(status="booked", ticket_id=None)
+
+    # appointments
+    def book_appointment(self, office_id, start, end, name, student_id, service, capacity, now):
+        with self._lock:
+            mine = [a for a in self._appointments.values() if a["office"] == office_id]
+            if sum(1 for a in mine if a["start"] == start and a["status"] in ("booked", "checked_in")) >= capacity:
+                raise SlotFull(office_id)
+            if any(a["student_id"] == student_id and a["status"] == "booked" and a["end"] > now for a in mine):
+                raise AlreadyBooked(student_id)
+            appt = {"id": uuid.uuid4().hex[:12], "office": office_id, "day": start.date().isoformat(),
+                    "start": start, "end": end, "student_id": student_id, "name": name, "service": service,
+                    "status": "booked", "ticket_id": None, "created_at": now}
+            self._appointments[appt["id"]] = appt
+            return dict(appt)
+
+    def cancel_appointment(self, appointment_id, now):
+        with self._lock:
+            a = self._appointments.get(appointment_id)
+            if not a:
+                raise NotFound(appointment_id)
+            if a["status"] != "booked":
+                raise NotCancellable(appointment_id)
+            a["status"] = "cancelled"
+            return dict(a)
+
+    def check_in(self, appointment_id, now):
+        with self._lock:
+            a = self._appointments.get(appointment_id)
+            if not a:
+                raise NotFound(appointment_id)
+            if a["status"] != "booked":
+                raise NotBookable(appointment_id)
+            day = now.date().isoformat()
+            if self.active_ticket_for(a["student_id"], day):
+                raise AlreadyActive(a["student_id"])
+            number = self._seq.get((a["office"], day), 0) + 1
+            self._seq[(a["office"], day)] = number
+            ticket = {"id": uuid.uuid4().hex[:12], "office": a["office"], "number": number, "day": day,
+                      "name": a["name"], "student_id": a["student_id"], "service": a["service"], "status": "waiting",
+                      "walk_in": False, "created_at": now, "called_at": None, "done_at": None,
+                      "appointment_id": a["id"], "slot_start": a["start"]}
+            self._tickets[ticket["id"]] = ticket
+            a.update(status="checked_in", ticket_id=ticket["id"])
+            return dict(a), dict(ticket)
+
+    def get_appointment(self, appointment_id):
+        with self._lock:
+            a = self._appointments.get(appointment_id)
+            return dict(a) if a else None
+
+    def list_appointments(self, day=None, office_id=None, student_id=None, from_day=None):
+        with self._lock:
+            rows = [a for a in self._appointments.values()
+                    if (day is None or a["day"] == day) and (office_id is None or a["office"] == office_id)
+                    and (student_id is None or a["student_id"] == student_id)
+                    and (from_day is None or a["day"] >= from_day)]
+            return [dict(a) for a in sorted(rows, key=lambda a: (a["start"], a["created_at"]))]
 
     # closures
     def has_closures(self):

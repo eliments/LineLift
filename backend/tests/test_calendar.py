@@ -1,13 +1,13 @@
 from datetime import datetime
 
-from conftest import TZ
+from conftest import TZ, walk_in
 
 
 def test_weekend_blocks_numbers_and_calling(client, student, registrar, clock):
     clock.now = datetime(2026, 11, 28, 9, 0, tzinfo=TZ)            # Saturday
     r = client.post("/api/tickets", headers=student, json={"office": "REG", "service": "Request TOR"})
     assert r.status_code == 409 and r.json["error"]["code"] == "closed_day"
-    assert client.post("/api/offices/REG/walk-in", headers=registrar).status_code == 409
+    assert walk_in(client, registrar).status_code == 409
     assert client.post("/api/offices/REG/call-next", headers=registrar).status_code == 409
     today = client.get("/api/board").json["today"]
     assert today["closed"] and today["reason"] == "Saturday"

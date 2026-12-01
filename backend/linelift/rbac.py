@@ -8,7 +8,7 @@ from .errors import ApiError
 from .utils import get_repo
 
 PERMISSIONS = {
-    "student": {"queue.view", "ticket.create", "ticket.cancel.own"},
+    "student": {"queue.view", "ticket.create", "ticket.cancel.own", "appointment.book"},
     "staff": {"queue.view", "queue.call", "queue.complete", "walkin.issue"},
     "admin": {"queue.view", "capacity.set", "reports.view", "accounts.manage", "data.reset",
               "calendar.manage"},
@@ -18,6 +18,7 @@ PERMISSION_LABELS = {
     "queue.view": "View the live queue board",
     "ticket.create": "Get a queue number",
     "ticket.cancel.own": "Cancel own number",
+    "appointment.book": "Book, cancel and check in to own appointments",
     "queue.call": "Call next student (own office only)",
     "queue.complete": "Mark done or no-show (own office only)",
     "walkin.issue": "Issue walk-in number (own office only)",

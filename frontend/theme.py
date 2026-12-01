@@ -85,9 +85,21 @@ def chip(label, bg=GOLD, fg=DEEP):
                         padding=ft.Padding.symmetric(horizontal=10, vertical=3))
 
 
-def field(label, **kw):
-    return ft.TextField(label=label, filled=True, bgcolor="#EEF1F7", color=INK, text_size=15,
-                        border=ft.OutlineInputBorder(side=ft.BorderSide(1, a(INK, 0.25)), border_radius=8), **kw)
+def field(hint=None, **kw):
+    """A text box. Its name goes above it (see labeled), so nothing overlaps the border."""
+    return ft.TextField(hint_text=hint, hint_style=ft.TextStyle(color=a(INK, 0.5), size=15), filled=True,
+                        bgcolor="#EEF1F7", color=INK, text_size=16,
+                        content_padding=ft.Padding.symmetric(horizontal=14, vertical=14),
+                        border=ft.OutlineInputBorder(side=ft.BorderSide(1, a(INK, 0.3)), border_radius=8), **kw)
+
+
+def labeled(label, control, color=WHITE, note=None):
+    """A clear label above a field, with an optional short explanation under it."""
+    parts = [text(label, 15, W.W_700, color)]
+    if note:
+        parts.append(text(note, 13, None, color if color != WHITE else SOFT))
+    parts.append(control)
+    return ft.Column(parts, spacing=4, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
 
 
 def actions(mobile, *controls):
@@ -100,9 +112,10 @@ def actions(mobile, *controls):
 STRETCH = ft.CrossAxisAlignment.STRETCH
 
 
-def dropdown(label, options, value, **kw):
-    return ft.Dropdown(label=label, value=value, filled=True, bgcolor="#EEF1F7", color=INK, border_radius=8,
-                       border_color=a(INK, 0.25), text_size=15,
+def dropdown(options, value=None, hint=None, **kw):
+    return ft.Dropdown(hint_text=hint, hint_style=ft.TextStyle(color=a(INK, 0.5), size=15), value=value, filled=True,
+                       bgcolor="#EEF1F7", color=INK, text_size=16, border_radius=8, border_color=a(INK, 0.3),
+                       content_padding=ft.Padding.symmetric(horizontal=14, vertical=10),
                        options=[ft.DropdownOption(key=k, text=t) for k, t in options], **kw)
 
 

@@ -58,7 +58,8 @@ def create_app(overrides=None, repo=None):
         auth_service.seed_demo_users(repo)
     calendar_service.seed_closures(repo)
 
-    from .routes import admin, auth, public, queue
-    for module, prefix in ((public, "/api"), (auth, "/api"), (queue, "/api"), (admin, "/api/admin")):
+    from .routes import admin, appointments, auth, public, queue
+    for module, prefix in ((public, "/api"), (auth, "/api"), (queue, "/api"), (appointments, "/api"),
+                           (admin, "/api/admin")):
         app.register_blueprint(module.bp, url_prefix=prefix)
     return app

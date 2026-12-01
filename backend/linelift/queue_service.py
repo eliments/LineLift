@@ -2,6 +2,8 @@
 from .calendar_service import closed_reason, next_open_day, today_status
 from .errors import (AlreadyActive, ApiError, LimitReached, NoOneServing, NotCancellable, NotFound,
                      QueueEmpty, ServingInProgress)
+from .repository import queue_key
+from .timeutil import time_label
 
 DOCS = {  # what to bring, shown to the student when they get a number
     "Request TOR": "Valid school ID, request form, clearance",
@@ -27,7 +29,8 @@ def ticket_view(t, private=False):
     view = {"id": t["id"], "code": code(t), "office": t["office"], "number": t["number"],
             "service": t["service"], "status": t["status"], "walk_in": t["walk_in"],
             "created_at": _iso(t["created_at"]), "called_at": _iso(t["called_at"]),
-            "done_at": _iso(t["done_at"])}
+            "done_at": _iso(t["done_at"]), "appointment": bool(t.get("appointment_id")),
+            "slot_time": time_label(t["slot_start"]) if t.get("slot_start") else None}
     if private:                       # names only go to staff
         view["name"] = t["name"]
     return view
@@ -86,8 +89,10 @@ def issue_ticket(repo, user, office_id, service, now):
 
 
 def issue_walk_in(repo, office_id, name, service, now):
+    """The student decides what they want, so the staff member must say which service."""
     office = _office(repo, office_id)
-    service = service or office["services"][0]
+    if not service:
+        raise ApiError(400, "Choose the service the student wants.", "service_required")
     if service not in office["services"]:
         raise ApiError(400, "That service is not offered by this office.", "bad_service")
     _require_open(repo, now)
@@ -105,7 +110,8 @@ def my_ticket(repo, user, now):
     if not mine:
         return None
     office = _office(repo, mine["office"])
-    ahead = sum(1 for t in repo.list_tickets(day, office["id"], ("waiting",)) if t["number"] < mine["number"])
+    line = sorted(repo.list_tickets(day, office["id"], ("waiting",)), key=queue_key)
+    ahead = next((i for i, t in enumerate(line) if t["id"] == mine["id"]), 0)
     serving = _serving(repo, office["id"], day)
     waiting = mine["status"] == "waiting"
     return {**ticket_view(mine), "office_name": office["name"], "ahead": ahead if waiting else 0,
@@ -154,6 +160,6 @@ def staff_queue(repo, office_id, now):
     day = now.date().isoformat()
     serving = _serving(repo, office["id"], day)
     waiting = [{**ticket_view(t, True), "waited_minutes": int((now - t["created_at"]).total_seconds() // 60)}
-               for t in repo.list_tickets(day, office["id"], ("waiting",))]
+               for t in sorted(repo.list_tickets(day, office["id"], ("waiting",)), key=queue_key)]
     return {"office": office_view(repo, office, day),
             "serving": ticket_view(serving, True) if serving else None, "waiting": waiting}

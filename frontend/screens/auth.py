@@ -22,9 +22,9 @@ def login_card(app):
                       T.ghost("Sign out", lambda e: app.sign_out(), T.DEEP))], horizontal_alignment=T.STRETCH), width=width)], alignment=ft.MainAxisAlignment.CENTER)
 
     signup = app.auth_mode == "up"
-    name = T.field("Full name")
-    user = T.field("Student ID (e.g. 2412345)" if signup else "Username or student ID", autofocus=True)
-    password = T.field("Password", password=True, can_reveal_password=True)
+    name = T.field("Your full name")
+    user = T.field("e.g. 2412345" if signup else "Student ID or staff username")
+    password = T.field("Your password", password=True, can_reveal_password=True)
 
     def submit(e):
         try:
@@ -45,7 +45,9 @@ def login_card(app):
             "We only keep your name and ID to run the queue, as required by the Data Privacy Act of 2012.")
     rows = [T.text("Create your student account" if signup else "Sign in to LineLift", 22, T.W.W_700, T.DEEP),
             T.text("Skip the guard house line. Get your number and watch the queue from your phone.", 14, color=T.DEEP),
-            *([name] if signup else []), user, password,
+            *([T.labeled("Full name", name, T.DEEP)] if signup else []),
+            T.labeled("Student ID" if signup else "Username or student ID", user, T.DEEP),
+            T.labeled("Password", password, T.DEEP),
             T.actions(app.mobile, T.primary("Create account" if signup else "Sign in", submit),
                       T.ghost("I have an account" if signup else "Register as a student", toggle, T.DEEP)),
             T.text(note, 13, color=T.DEEP)]

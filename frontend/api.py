@@ -7,9 +7,10 @@ from config import API_URL
 
 
 class ApiError(Exception):
-    def __init__(self, message, code="error", status=0):
+    def __init__(self, message, code="error", status=0, retry_after=0):
         super().__init__(message)
         self.message, self.code, self.status = message, code, status
+        self.retry_after = retry_after       # seconds to wait before signing in again (login lockout), else 0
 
 
 class Api:
@@ -31,7 +32,8 @@ class Api:
             data = {}
         if r.status_code >= 400:
             err = data.get("error", {}) if isinstance(data, dict) else {}
-            raise ApiError(err.get("message", "Something went wrong."), err.get("code", "error"), r.status_code)
+            raise ApiError(err.get("message", "Something went wrong."), err.get("code", "error"), r.status_code,
+                           err.get("retry_after") or 0)
         return data
 
     def _cached(self, key, loader, ttl=1.0):
@@ -51,8 +53,8 @@ class Api:
         return data["user"]
 
     def register(self, username, name, password):
+        """Creates the student account. It does NOT sign them in: they go back to the sign-in form and log in."""
         data = self._call("POST", "/auth/register", {"username": username, "name": name, "password": password})
-        self.token = data["token"]
         return data["user"]
 
     def logout(self):

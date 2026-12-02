@@ -4,9 +4,10 @@
 class ApiError(Exception):
     """Raise this anywhere to answer the browser with a clean JSON error."""
 
-    def __init__(self, status, message, code="error"):
+    def __init__(self, status, message, code="error", retry_after=None):
         super().__init__(message)
         self.status, self.message, self.code = status, message, code
+        self.retry_after = retry_after          # seconds the client must wait (login lockout), or None
 
 
 class DomainError(Exception):

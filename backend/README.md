@@ -1,10 +1,10 @@
 # LineLift backend (Flask)
 
 The server side of LineLift: accounts, role-based access control (RBAC), the queue rules,
-closed days and reports. **It has no database.** All data goes through one class,
-`linelift/repository.py`, so the database can be added later without touching the logic.
-Until then an in-memory version (`linelift/memory_repo.py`) runs everything. Its data is lost
-when the server stops.
+closed days and reports. All data goes through one class, `linelift/repository.py`, so the logic
+never touches the database directly. The real database is **SQLite** (`linelift/sqlite_repo.py`,
+built into Python, nothing extra to install). It saves to `backend/linelift.db` and the data survives
+restarts. An in-memory version (`linelift/memory_repo.py`) is still there for quick experiments.
 
 ## Run it
 ```bash
@@ -13,13 +13,15 @@ python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 python app.py                      # http://127.0.0.1:5000/api/health
-pytest                             # 40 tests
+pytest                             # 44 tests, each run against the in-memory repo AND SQLite
 ```
 Demo accounts (turn off with `LINELIFT_SEED_DEMO=0`): `admin / admin123`, `registrar`, `cashier`,
 `idvalidation` (all `staff123`), student `2412345 / student123`.
 
 Environment variables: `LINELIFT_SECRET` (token signing key, required in production),
-`LINELIFT_CORS_ORIGINS` (comma-separated front-end addresses), `LINELIFT_SEED_DEMO`.
+`LINELIFT_CORS_ORIGINS` (comma-separated front-end addresses), `LINELIFT_SEED_DEMO`,
+`LINELIFT_DB` (path of the SQLite file, default `backend/linelift.db`; delete the file to start fresh),
+`LINELIFT_REPOSITORY` (`sqlite` by default, or `memory`).
 
 ## How requests are protected
 Log in at `/api/auth/login`, then send `Authorization: Bearer <token>` on every protected route.
@@ -32,8 +34,13 @@ Each route names the permission it needs (`@require_permission(...)` in `rbac.py
 | admin | `queue.view`, `capacity.set`, `reports.view`, `accounts.manage`, `data.reset`, `calendar.manage` |
 
 The role is read from the database on every request, so a removed account loses access at once.
-Passwords are hashed (Werkzeug), five wrong logins lock a username+IP for five minutes, logout
-revokes the token, and registration can only ever create a student.
+Passwords are hashed (Werkzeug), logout revokes the token, and registration can only ever create a student.
+
+**Login lockout:** after 5 wrong passwords in a row, that username+IP cannot sign in for 30 seconds, even with the
+right password. The 5th wrong answer and every refused attempt after it include `retry_after` (seconds left, also sent
+as a `Retry-After` header) and refused attempts return HTTP 429. When the 30 seconds pass the person gets 5 fresh
+tries; a correct login clears the count. Change the numbers with `LOGIN_MAX_FAILURES` and `LOGIN_LOCK_SECONDS` in
+`config.py`. The app shows a "Try again in 25s" countdown on the Sign in button.
 
 ## Routes
 Errors are always `{"error": {"code": "...", "message": "..."}}`.
@@ -86,14 +93,27 @@ Rules enforced here: one active number per student, the daily limit per office, 
 calling on weekends and holidays, numbers called in order one at a time, cancelling only your own
 waiting number, and campus time (`Asia/Manila`) for "today".
 
-## Adding the database (for the teammate who does it)
-1. Create a class that subclasses `Repository` (`linelift/repository.py`) and implement every method.
-   The docstrings explain what each must do and the shape of the data.
-2. Return it from `build_repository()` in `linelift/__init__.py` (the comment there shows how).
-3. Run `pytest`. The same tests pass against any correct implementation.
+## The database (SQLite)
+`SQLiteRepository` in `linelift/sqlite_repo.py` implements every `Repository` method, including the appointment
+methods. `build_repository()` in `linelift/__init__.py` picks it from `REPOSITORY` in `config.py`.
 
-**The methods marked ATOMIC must run in one database transaction** (or lock the office row):
-`issue_ticket`, `cancel_ticket`, `call_next`, `finish_current`, `book_appointment`, `cancel_appointment`, `check_in`. This is what stops 60 students tapping
-"Get number" at the same moment from going past the daily limit or getting the same number.
-`test_limit_holds_when_many_students_race` and `test_a_time_cannot_be_overbooked_when_many_race` check exactly that.
-The appointment methods are part of the same `Repository` class, and `call_next` must order the waiting tickets with `queue_key`.
+Tables: `users`, `offices`, `office_services`, `tickets`, `appointments`, `closures`, `revoked_tokens`. The schema is
+created automatically on first start, and the three offices are added once.
+
+* Every method marked **ATOMIC** (`issue_ticket`, `cancel_ticket`, `call_next`, `finish_current`, `book_appointment`,
+  `cancel_appointment`, `check_in`) runs in **one transaction** that begins with `BEGIN IMMEDIATE`, so SQLite's write
+  lock is taken before anything is read. 60 students tapping "Get number" together, from any number of threads or
+  server processes, can never pass the daily limit, overbook a time or get the same number
+  (`UNIQUE (office, day, number)` is a second safety net).
+* `call_next` orders the waiting tickets with `queue_key` from `repository.py`: checked-in appointments first, by
+  appointment time, then everyone else by number.
+* Times are stored as UTC text and returned as campus-time (`Asia/Manila`) datetimes.
+
+### Using another database (MySQL, PostgreSQL, ...)
+1. Subclass `Repository` (`linelift/repository.py`) and implement every method. The docstrings explain what each must do.
+2. Return it from `build_repository()` in `linelift/__init__.py`.
+3. Run `pytest` (add your name to the `params` list of the `app` fixture in `tests/conftest.py`). The same tests must pass.
+
+The ATOMIC methods must run in one database transaction (or lock the office row), and `call_next` must order the
+waiting tickets with `queue_key`. `test_limit_holds_when_many_students_race` and
+`test_a_time_cannot_be_overbooked_when_many_race` check exactly that.

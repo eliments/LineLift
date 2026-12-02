@@ -31,6 +31,12 @@ class Config:
     APPT_DAYS_AHEAD = 14            # how far ahead students may book
     APPT_CHECKIN_EARLY = 15         # minutes before the time that check-in opens
 
-    # Which data store to use. "memory" keeps everything in RAM (lost on restart).
-    # To plug in a real database, see build_repository() in linelift/__init__.py.
-    REPOSITORY = "memory"
+    # Login protection: this many wrong passwords in a row lock that username + IP for this many seconds.
+    LOGIN_MAX_FAILURES = 5
+    LOGIN_LOCK_SECONDS = 30
+
+    # Which data store to use: "sqlite" (a real database file, the default) or "memory" (RAM only, lost on restart).
+    # Another database (MySQL, PostgreSQL, ...) can be added in build_repository() in linelift/__init__.py.
+    REPOSITORY = os.environ.get("LINELIFT_REPOSITORY", "sqlite")
+    # Where the SQLite file is kept (a path, or ":memory:" for a throw-away database).
+    DATABASE_PATH = os.environ.get("LINELIFT_DB") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "linelift.db")

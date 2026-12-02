@@ -20,6 +20,8 @@ class App:
         self.hist = ["home"]           # pages visited; Back pops this: home -> login -> main
         self.live = []                 # parts of the current screen that refresh themselves
         self.auth_mode = "in"          # "in" = sign in, "up" = register
+        self.new_account = ""          # username just registered: pre-filled on the sign-in form
+        self.login_lock_until = 0      # time.monotonic() when the sign-in lockout (5 wrong passwords) ends
         self._mobile = self.mobile
 
         page.title = "LineLift"

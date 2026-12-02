@@ -15,9 +15,13 @@ def build_repository(config):
             from .mysql_repo import MySQLRepository
             return MySQLRepository(config["DATABASE_URL"])
     """
-    if config.get("REPOSITORY", "memory") == "memory":
+    kind = config.get("REPOSITORY", "sqlite")
+    if kind == "memory":
         from .memory_repo import MemoryRepository
         return MemoryRepository()
+    if kind == "sqlite":
+        from .sqlite_repo import SQLiteRepository
+        return SQLiteRepository(config.get("DATABASE_PATH", "linelift.db"), config.get("TIMEZONE", "Asia/Manila"))
     raise RuntimeError(f"Unknown REPOSITORY {config['REPOSITORY']!r}: add it in build_repository().")
 
 
@@ -27,7 +31,8 @@ def create_app(overrides=None, repo=None):
     app.config.update(overrides or {})
 
     repo = repo or build_repository(app.config)
-    app.extensions["linelift"] = {"repo": repo, "throttle": auth_service.LoginThrottle()}
+    throttle = auth_service.LoginThrottle(app.config["LOGIN_MAX_FAILURES"], app.config["LOGIN_LOCK_SECONDS"])
+    app.extensions["linelift"] = {"repo": repo, "throttle": throttle}
     CORS(app, resources={r"/api/*": {"origins": app.config["CORS_ORIGINS"]}})
 
     jwt = JWTManager(app)
@@ -42,7 +47,14 @@ def create_app(overrides=None, repo=None):
 
     @app.errorhandler(ApiError)
     def api_error(e):
-        return jsonify(error={"code": e.code, "message": e.message}), e.status
+        body = {"code": e.code, "message": e.message}
+        if e.retry_after:
+            body["retry_after"] = e.retry_after
+        response = jsonify(error=body)
+        response.status_code = e.status
+        if e.retry_after:
+            response.headers["Retry-After"] = str(e.retry_after)
+        return response
 
     for status, code, message in [(404, "not_found", "Nothing here."), (405, "method_not_allowed", "That method is not allowed."),
                                   (413, "too_large", "Request too large."), (500, "server_error", "Something went wrong on our side.")]:

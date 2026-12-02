@@ -22,6 +22,56 @@ def test_login_wrong_password_and_lockout(client):
     assert client.post("/api/auth/login", json={"username": "2412345", "password": "student123"}).status_code == 429
 
 
+class FakeTime:
+    """Stands in for the throttle's clock so lockout tests do not really wait."""
+    def __init__(self):
+        self.t = 1000.0
+
+    def __call__(self):
+        return self.t
+
+
+def bad_login(client, username="2412345"):
+    return client.post("/api/auth/login", json={"username": username, "password": "nope"})
+
+
+def test_five_wrong_passwords_lock_login_for_30_seconds(app, client):
+    app.extensions["linelift"]["throttle"].clock = ft = FakeTime()
+    for _ in range(4):
+        r = bad_login(client)
+        assert r.status_code == 401 and "retry_after" not in r.json["error"]
+    fifth = bad_login(client)                                   # the 5th wrong one tells them to wait at once
+    assert fifth.status_code == 401 and fifth.json["error"]["retry_after"] == 30
+    ft.t += 10                                                  # still locked, even with the RIGHT password
+    r = client.post("/api/auth/login", json={"username": "2412345", "password": "student123"})
+    assert r.status_code == 429 and r.json["error"]["code"] == "too_many_attempts"
+    assert r.json["error"]["retry_after"] == 20 and r.headers["Retry-After"] == "20"
+    ft.t += 19.5                                                # 0.5 s left: rounds up, never shows 0
+    assert bad_login(client).json["error"]["retry_after"] == 1
+    ft.t += 1                                                   # lock over
+    assert client.post("/api/auth/login", json={"username": "2412345", "password": "student123"}).status_code == 200
+
+
+def test_after_the_lock_the_student_gets_five_fresh_tries(app, client):
+    app.extensions["linelift"]["throttle"].clock = ft = FakeTime()
+    for _ in range(5):
+        bad_login(client)
+    ft.t += 31
+    for _ in range(4):
+        assert bad_login(client).status_code == 401             # not locked again until 5 more wrong ones
+    assert bad_login(client).json["error"]["retry_after"] == 30
+
+
+def test_lockout_is_per_account_and_a_good_login_resets_the_count(app, client):
+    app.extensions["linelift"]["throttle"].clock = FakeTime()
+    for _ in range(4):
+        bad_login(client)
+    assert bad_login(client, "registrar").status_code == 401    # other accounts are not affected
+    assert client.post("/api/auth/login", json={"username": "2412345", "password": "student123"}).status_code == 200
+    for _ in range(4):                                          # the good login wiped the 4 earlier failures
+        assert bad_login(client).status_code == 401
+
+
 def test_me_and_logout_revokes_token(client, student):
     assert client.get("/api/auth/me", headers=student).json["user"]["username"] == "2412345"
     assert client.post("/api/auth/logout", headers=student).status_code == 200

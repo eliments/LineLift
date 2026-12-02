@@ -53,25 +53,55 @@ def register_student(repo, data):
 
 
 class LoginThrottle:
-    """Blocks guessing: 5 wrong passwords for the same username+IP locks it for 5 minutes."""
+    """Blocks password guessing.
 
-    def __init__(self, max_failures=5, window=300, clock=time.monotonic):
-        self.max_failures, self.window, self.clock, self._fails = max_failures, window, clock, {}
+    After `max_failures` (5) wrong passwords in a row for the same username + IP, that person is locked out
+    for `lock_seconds` (30). While locked, every attempt is refused (even with the right password) and the
+    error says how many seconds are left (`retry_after`). When the lock ends they get a fresh set of 5 tries.
+    A correct login clears the count. Wrong passwords older than `window` seconds are forgotten.
+    """
 
-    def _recent(self, key):
-        now = self.clock()
-        self._fails[key] = [t for t in self._fails.get(key, []) if now - t < self.window]
-        return self._fails[key]
+    def __init__(self, max_failures=5, lock_seconds=30, window=300, clock=time.monotonic):
+        self.max_failures, self.lock_seconds, self.window, self.clock = max_failures, lock_seconds, window, clock
+        self._fails = {}          # key -> times of recent wrong passwords
+        self._locked_until = {}   # key -> clock time when the lock ends
+
+    def _remaining(self, key):
+        """Whole seconds still locked (rounded up), or 0."""
+        until = self._locked_until.get(key)
+        if until is None:
+            return 0
+        left = until - self.clock()
+        if left <= 0:
+            self.reset(key)       # lock over: start again with a clean slate
+            return 0
+        return int(left) + (left > int(left))
+
+    def _locked_error(self, seconds):
+        word = "second" if seconds == 1 else "seconds"
+        return ApiError(429, f"Too many wrong attempts. Please wait {seconds} {word} before trying again.",
+                        "too_many_attempts", retry_after=seconds)
 
     def check(self, key):
-        if len(self._recent(key)) >= self.max_failures:
-            raise ApiError(429, "Too many wrong attempts. Try again in a few minutes.", "too_many_attempts")
+        seconds = self._remaining(key)
+        if seconds:
+            raise self._locked_error(seconds)
 
     def fail(self, key):
-        self._recent(key).append(self.clock())
+        """Record a wrong password. Returns the lock length in seconds if this one triggered the lock, else 0."""
+        now = self.clock()
+        recent = [t for t in self._fails.get(key, []) if now - t < self.window]
+        recent.append(now)
+        self._fails[key] = recent
+        if len(recent) >= self.max_failures:
+            self._locked_until[key] = now + self.lock_seconds
+            self._fails.pop(key, None)
+            return self.lock_seconds
+        return 0
 
     def reset(self, key):
         self._fails.pop(key, None)
+        self._locked_until.pop(key, None)
 
 
 def authenticate(repo, throttle, username, password, ip):
@@ -80,7 +110,10 @@ def authenticate(repo, throttle, username, password, ip):
     user = repo.get_user(username)
     ok = check_password_hash(user["password_hash"] if user else _DUMMY_HASH, password)
     if not (user and ok):
-        throttle.fail(key)
+        locked_for = throttle.fail(key)
+        if locked_for:   # that was the last allowed try: tell them right away, so the app can start its countdown
+            raise ApiError(401, f"Wrong username or password. Too many wrong attempts: please wait {locked_for} "
+                                f"seconds before trying again.", "bad_credentials", retry_after=locked_for)
         raise ApiError(401, "Wrong username or password.", "bad_credentials")
     throttle.reset(key)
     return user

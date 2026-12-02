@@ -50,7 +50,7 @@ async function doAuth(){const u=$("#au").value.trim().toLowerCase(),p=$("#ap").v
     if(!name||!/^(?=.*\d)[a-z0-9]{7,}$/i.test(u)){toast("Enter your full name and a student ID with 7 or more letters or numbers, like 2412345.");return}
     if(p.length<6){toast("Use a password with at least 6 characters.");return}
     if(U.some(x=>x.u===u)){toast("That ID is already registered. Sign in instead.");return}
-    U.push({u,name,role:"student",off:null,h});saveU()}
+    U.push({u,name,role:"student",off:null,h});saveU();authMode="in";render();$("#au").value=u;toast("Account created. Please sign in with your new account.");return}
   const a=U.find(x=>x.u===u&&x.h===h);
   if(!a){toast("Wrong username or password.");return}
   setSess(a);go("main")}

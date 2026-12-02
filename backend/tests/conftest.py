@@ -25,9 +25,11 @@ def clock():
     return Clock()
 
 
-@pytest.fixture
-def app(clock):
-    return create_app({"TESTING": True, "CLOCK": clock, "SECRET_KEY": "x" * 40, "JWT_SECRET_KEY": "x" * 40})
+@pytest.fixture(params=["memory", "sqlite"])
+def app(clock, request):
+    """Every test runs twice: against the in-memory repository and against the SQLite database."""
+    return create_app({"TESTING": True, "CLOCK": clock, "SECRET_KEY": "x" * 40, "JWT_SECRET_KEY": "x" * 40,
+                       "REPOSITORY": request.param, "DATABASE_PATH": ":memory:"})
 
 
 @pytest.fixture

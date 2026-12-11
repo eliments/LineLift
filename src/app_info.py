@@ -1,0 +1,2 @@
+APP_NAME = "LineLift"
+APP_VERSION = "0.1.0"

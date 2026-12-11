@@ -4,6 +4,6 @@ LineLift is a queue and appointment system for the Registrar, Cashier and ID Val
 
 ## Team
 
-- Joseph Ryan Peñaflor
+- Joseph Ryan Peñaflor: access control, authentication and encryption
 - Carla Eloisa Relorcasa
 - Dean Victor Flores

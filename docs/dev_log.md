@@ -29,6 +29,7 @@ Entry template:
 ---
 
 ## Dean Victor Flores
+(Add your entries below. Start each with: `### Entry 1 — <date>`)
 
 ### Entry 1 - 11 Dec 2026
 **1. What did we build or decide?**

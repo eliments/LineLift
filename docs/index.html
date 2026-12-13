@@ -1,22 +1,166 @@
 ﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LineLift v1.0.0</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#162038" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="logo.png" />
+  <title>LineLift</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 720px; margin: 48px auto; padding: 0 20px; line-height: 1.6; color: #1f2328; }
-    a { color: #0969da; text-decoration: none; font-weight: 600; }
-    a:hover { text-decoration: underline; }
-    .card { border: 1px solid #d0d7de; border-radius: 8px; padding: 20px; margin-top: 20px; background: #f6f8fa; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, #2c2538 0%, #162038 55%, #0e1629 100%);
+      color: #ffffff;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 24px 16px 40px;
+    }
+    .logo { width: 88px; height: 88px; object-fit: contain; border-radius: 50%; margin-bottom: 10px; }
+    .brand-row { display: flex; align-items: center; gap: 14px; margin: 10px 0 22px; }
+    .brand-icon { width: 52px; height: 60px; background: linear-gradient(135deg, #4db8ff 0%, #d8a6d8 100%); border-radius: 14px 4px 14px 14px; }
+    .brand-text { font-size: 28px; font-weight: 800; letter-spacing: 3px; line-height: 1.1; }
+    .brand-text span { display: block; font-weight: 300; color: #cbd5e1; }
+    .btn-primary {
+      background: linear-gradient(90deg, #52b6e8 0%, #c8a2c8 100%);
+      color: #0f172a; font-weight: 700; font-size: 16px;
+      border: none; border-radius: 999px; padding: 14px 42px; cursor: pointer; margin-bottom: 12px;
+    }
+    .btn-install {
+      background: #f5b014; color: #111827; font-weight: 700; font-size: 14px;
+      border: none; border-radius: 999px; padding: 10px 24px; cursor: pointer; margin-bottom: 24px;
+    }
+    .card {
+      width: 100%; max-width: 440px;
+      background: linear-gradient(180deg, #4393b8 0%, #8c9fc4 55%, #d6a4c4 100%);
+      border-radius: 18px; padding: 24px; color: #0f172a;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .preview-card {
+      width: 100%; max-width: 760px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px; padding: 24px;
+    }
+    .preview-card p { font-size: 14px; line-height: 1.6; color: #e2e8f0; margin-bottom: 14px; }
+    .preview-card h3 { color: #d8a6d8; font-size: 16px; margin-bottom: 8px; }
+    .field-label { font-size: 13px; font-weight: 700; margin-bottom: 6px; display: block; }
+    .input-box {
+      width: 100%; padding: 12px 14px; border-radius: 8px; border: 1px solid #94a3b8;
+      font-size: 14px; margin-bottom: 14px; background: #f8fafc; color: #0f172a;
+    }
+    .btn-gold {
+      width: 100%; background: #f5b014; color: #0f172a; font-weight: 700;
+      border: none; border-radius: 999px; padding: 13px; font-size: 15px; cursor: pointer; margin-bottom: 10px;
+    }
+    .btn-outline {
+      width: 100%; background: transparent; color: #0f172a; font-weight: 600;
+      border: 1px solid #334155; border-radius: 999px; padding: 11px; font-size: 14px; cursor: pointer; margin-bottom: 12px;
+    }
+    .ticket-box {
+      background: #0f172a; color: #f8fafc; border-radius: 12px; padding: 18px;
+      text-align: center; margin: 14px 0;
+    }
+    .ticket-num { font-size: 36px; font-weight: 800; color: #f5b014; letter-spacing: 2px; }
+    .hidden { display: none !important; }
   </style>
 </head>
 <body>
-  <h1>LineLift v1.0.0</h1>
-  <p>Smart Queue Management System with HMAC-SHA256 Audit Logging and Nager.Date Holiday Integration.</p>
-  <div class="card">
-    <p><a href="https://github.com/eliments/LineLift">View GitHub Repository</a></p>
-    <p><a href="https://github.com/eliments/LineLift/releases/tag/v1.0.0">Download v1.0.0 Release &amp; Checksums</a></p>
+  <!-- WELCOME SCREEN -->
+  <div id="welcome-screen" style="display:flex; flex-direction:column; align-items:center; width:100%;">
+    <img src="logo.png" alt="CSPC Logo" class="logo" onerror="this.style.display='none'" />
+    <div class="brand-row">
+      <div class="brand-icon"></div>
+      <div class="brand-text">LINE<span>LIFT</span></div>
+    </div>
+    <button class="btn-primary" onclick="switchScreen('login-screen')">Get Started</button>
+    <button class="btn-install" onclick="triggerInstall()">Install App on Phone</button>
+    <div class="preview-card">
+      <div style="text-align:center; letter-spacing:4px; font-size:12px; color:#cbd5e1; margin-bottom:14px;">PREVIEW</div>
+      <p>LineLift is an innovative, web-based transaction reservation and queue tracking system developed by the students of 3rd-year from Bachelor of Science in Computer Science class of College of Computer Studies (CCS) at Camarines Sur Polytechnic Colleges (CSPC).</p>
+      <h3>The problem that it solves</h3>
+      <p>In the past, CSPC students have had to come to the campus guard station as early as 5:00 AM to be able to get in line. LineLift puts an end to this uncertainty by bringing the queuing system online.</p>
+    </div>
   </div>
+
+  <!-- SIGN IN SCREEN -->
+  <div id="login-screen" class="hidden" style="display:flex; flex-direction:column; align-items:center; width:100%;">
+    <img src="logo.png" alt="CSPC Logo" class="logo" onerror="this.style.display='none'" />
+    <div style="font-size:26px; font-weight:800; margin-bottom:16px;">LineLift</div>
+    <div class="card">
+      <h2 style="font-size:22px; font-weight:800; margin-bottom:6px;">Sign in to LineLift</h2>
+      <p style="font-size:13px; color:#1e293b; margin-bottom:16px;">Skip the guard house line. Get your number and watch the queue from your phone.</p>
+      <label class="field-label">Username or student ID</label>
+      <input type="text" id="userInput" class="input-box" value="2412345" placeholder="Student ID or staff username" />
+      <label class="field-label">Password</label>
+      <input type="password" id="passInput" class="input-box" value="student123" placeholder="Your password" />
+      <button class="btn-gold" onclick="handleLogin()">Sign in</button>
+      <p style="font-size:12px; color:#1e293b;">Demo accounts: admin / admin123, registrar / staff123, 2412345 / student123.</p>
+    </div>
+  </div>
+
+  <!-- STUDENT DASHBOARD (GET NUMBER) -->
+  <div id="dashboard-screen" class="hidden" style="display:flex; flex-direction:column; align-items:center; width:100%;">
+    <img src="logo.png" alt="CSPC Logo" class="logo" onerror="this.style.display='none'" />
+    <div style="font-size:22px; font-weight:800; margin-bottom:14px;">LineLift Queue</div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <strong id="welcomeUser">Student: 2412345</strong>
+        <button onclick="switchScreen('login-screen')" style="background:none; border:none; text-decoration:underline; cursor:pointer; font-weight:600;">Sign out</button>
+      </div>
+      <label class="field-label">Select Office / Transaction</label>
+      <select id="officeSelect" class="input-box" onchange="updateServing()">
+        <option value="REG">Registrar — TOR / Enrollment / COR</option>
+        <option value="CSH">Cashier — Tuition & Fees Payment</option>
+        <option value="IDV">ID Validation — Student ID & Gate Pass</option>
+      </select>
+      <div class="ticket-box">
+        <div style="font-size:12px; color:#94a3b8; text-transform:uppercase;">Now Serving</div>
+        <div id="nowServing" style="font-size:22px; font-weight:700; margin:4px 0 12px;">REG-014</div>
+        <div style="font-size:12px; color:#94a3b8; text-transform:uppercase;">Your Queue Number</div>
+        <div id="myNumber" class="ticket-num">---</div>
+        <div id="ticketStatus" style="font-size:12px; color:#cbd5e1; margin-top:6px;">Tap "Get number" below to join the line</div>
+      </div>
+      <button id="getNumberBtn" class="btn-gold" onclick="issueNumber()">Get number</button>
+      <button class="btn-outline" onclick="cancelNumber()">Cancel / Clear Ticket</button>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+    async function triggerInstall() {
+      if (deferredPrompt) { deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt = null; }
+      else { alert('Tap your browser menu (⋮ or Share) and select "Install app" or "Add to Home Screen".'); }
+    }
+    function switchScreen(id) {
+      ['welcome-screen', 'login-screen', 'dashboard-screen'].forEach(s => document.getElementById(s).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+    function handleLogin() {
+      const u = document.getElementById('userInput').value.trim();
+      if (!u) { alert('Enter your Student ID.'); return; }
+      document.getElementById('welcomeUser').textContent = 'Account: ' + u;
+      switchScreen('dashboard-screen');
+    }
+    const counters = { REG: 15, CSH: 8, IDV: 22 };
+    function updateServing() {
+      const code = document.getElementById('officeSelect').value;
+      document.getElementById('nowServing').textContent = code + '-' + String(counters[code] - 1).padStart(3, '0');
+    }
+    function issueNumber() {
+      const code = document.getElementById('officeSelect').value;
+      const num = code + '-' + String(counters[code]++).padStart(3, '0');
+      document.getElementById('myNumber').textContent = num;
+      document.getElementById('ticketStatus').textContent = 'Active • You are next in line';
+      updateServing();
+    }
+    function cancelNumber() {
+      document.getElementById('myNumber').textContent = '---';
+      document.getElementById('ticketStatus').textContent = 'Ticket cleared. Tap "Get number" to get a new one.';
+    }
+  </script>
 </body>
 </html>

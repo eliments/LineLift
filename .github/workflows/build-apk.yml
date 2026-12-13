@@ -1,6 +1,11 @@
-﻿name: Build Android APK
+﻿name: Build and Attach Android APK
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-apk.yml'
+permissions:
+  contents: write
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -23,7 +28,9 @@ jobs:
           python -m pip install .
           ENTRY=$(find . -maxdepth 4 -type f \( -name "main.py" -o -name "app.py" \) ! -path "*test*" | head -n 1)
           flet build apk "$ENTRY" --project "LineLift" --description "CSPC Smart Queue Tracking System"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: LineLift-Android-APK
-          path: build/apk/app-release.apk
+          mv build/apk/app-release.apk build/apk/LineLift.apk
+      - name: Upload LineLift.apk to v1.0.0 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload v1.0.0 build/apk/LineLift.apk --clobber

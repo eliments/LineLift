@@ -1,0 +1,22 @@
+﻿name: Build Windows EXE
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+jobs:
+  build-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --upgrade pip pyinstaller
+          python -m pip install .
+          $entry = Get-ChildItem -Recurse -Filter "*.py" | Where-Object { $_.Name -match "^(main|app)\.py$" -and $_.FullName -notmatch "test" } | Select-Object -First 1 -ExpandProperty FullName
+          pyinstaller --noconfirm --onefile --windowed --name LineLift "$entry"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LineLift-Windows-EXE
+          path: dist/LineLift.exe

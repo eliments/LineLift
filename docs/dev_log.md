@@ -25,6 +25,7 @@ Entry template:
 ## Carla Eloisa Relorcasa
 
 (Add your entries below. Start each with: `### Entry 1 — <date>`)
+### Entry 1
 
 ---
 

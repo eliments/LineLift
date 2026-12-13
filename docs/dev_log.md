@@ -25,7 +25,24 @@ Entry template:
 ## Carla Eloisa Relorcasa
 
 (Add your entries below. Start each with: `### Entry 1 — <date>`)
-### Entry 1
+### 1. What sis we build or decide?
+I built the LineLift front end in Flet (Python). Below are the following parts:
+  - App shell (main.py): this part shows the gradient frame, the header and the footer. The page history for the back button, the splash-then-sign-in flow and a loop that reloads live data every few seconds can be seen on this part.
+  - shared pieces (theme.py)
+  - screens:
+        home.py - the dashboard with the team section
+        splash.py - the loading animation
+        auth.py - sign in and register part together with the lockout countdown.
+        student.py - it handles getting a number, booking appointments as well as                      the checking in part
+        staff.py - it handles the "calling the next number" part, a sign where                       "done" or "no-show", walk-ins and the waiting list show.
+        admin.py - it handles the system's capacity settings, its report,                            closures, accounts as well as the permission matrix.
+    The other files that I contribute were requirements.txt, .gitignore, READ.md and assets/. I did the logos (LineLift), team photos (Carla, Dean and Joseph), as well as the backdrop/background.
+
+Our team concluded:
+1. Move all server calls into **api.py** from having each screen call the server. Then, a route change is patched at a single location.
+2. Poll for live elements, rather than reloading the page. Then, the action of a teammate appears on each screen.
+3. Set configuration variables from the environment variables (in **config.py**, not in the code). The same code is used for the desktop version or the version in the browser.
+    
 
 ---
 

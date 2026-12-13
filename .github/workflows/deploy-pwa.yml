@@ -13,30 +13,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Export Flet Web App via Pyodide
+      - name: Export Flet Web App
         run: |
           python -m pip install --upgrade pip "flet==0.24.1"
           python -m pip install .
-          ENTRY=$(find . -maxdepth 4 -type f \( -name "main.py" -o -name "app.py" \) ! -path "*test*" | head -n 1)
-          echo "Using entry point: $ENTRY"
-          flet publish "$ENTRY" --app-name "LineLift" --app-description "CSPC Smart Queue Tracking System" --distpath docs
+          ASSETS_FLAG=""
+          for dir in assets src/linelift/assets linelift/assets; do
+            if [ -d "$dir" ]; then ASSETS_FLAG="--assets $dir"; break; fi
+          done
+          flet publish "" $ASSETS_FLAG --app-name "LineLift" --app-description "CSPC Smart Queue Tracking System" --distpath docs
           touch docs/.nojekyll
-          cat << 'EOF' > docs/manifest.json
-          {
-            "name": "LineLift",
-            "short_name": "LineLift",
-            "description": "CSPC Transaction Reservation and Queue Tracking System",
-            "start_url": "/LineLift/",
-            "scope": "/LineLift/",
-            "display": "standalone",
-            "background_color": "#1a2238",
-            "theme_color": "#1a2238",
-            "icons": [
-              { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-              { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
-            ]
-          }
-          EOF
       - name: Push compiled PWA to docs/
         run: |
           git config user.name "github-actions[bot]"

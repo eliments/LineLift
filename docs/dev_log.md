@@ -4,7 +4,6 @@ Rules:
 - Each entry answers the five questions below and is signed by its author.
 - Write entries as things happen, not at the end.
 - Each member only edits their own section.
-- Minimum 8 entries in total. Every member writes entries.
 
 Entry template:
 
@@ -30,12 +29,13 @@ I built the LineLift front end in Flet (Python). Below are the following parts:
   - App shell (main.py): this part shows the gradient frame, the header and the footer. The page history for the back button, the splash-then-sign-in flow and a loop that reloads live data every few seconds can be seen on this part.
   - shared pieces (theme.py)
   - screens:
-        home.py - the dashboard with the team section
-        splash.py - the loading animation
-        auth.py - sign in and register part together with the lockout countdown.
-        student.py - it handles getting a number, booking appointments as well as                      the checking in part
-        staff.py - it handles the "calling the next number" part, a sign where                       "done" or "no-show", walk-ins and the waiting list show.
-        admin.py - it handles the system's capacity settings, its report,                            closures, accounts as well as the permission matrix.
+home.py - the dashboard with the team section
+splash.py - the loading animation
+auth.py - sign in and register part together with the lockout countdown.
+student.py - it handles getting a number, booking appointments as well as the checking in part
+staff.py - it handles the "calling the next number" part, a sign where "done" or "no-show", walk-ins and the waiting list show.
+admin.py - it handles the system's capacity settings, its report, closures, accounts as well as the permission matrix.
+
     The other files that I contribute were requirements.txt, .gitignore, READ.md and assets/. I did the logos (LineLift), team photos (Carla, Dean and Joseph), as well as the backdrop/background.
 
 Our team concluded:

@@ -1,4 +1,18 @@
 # Software Engineering Documentation
 
 ## 1. System Architecture & Project Structure
-LineLift uses a modular dual-package layout separating the Flet 1.x frontend (`src/linelift`)Ä™É½´Ñ¡”‰…­•¹Í•ÉÙ¥•Ì€¡‰…­•¹½±¥¹•±¥™Ñ€¤°µ…¹…•‰ä¡…Ñ¡±¥¹œ¥¸ÁåÁÉ½©•Ğ¹Ñ½µ±€¸((ŒŒ€È¸-•äÉ¡¥Ñ•ÑÕÉ…°•¥Í¥½¹Ì€˜•Í¥¸A…ÑÑ•É¹Ì(´MÑ…¬µ	…Í•9…Ù¥…Ñ¥½¸èÁÁ€µ…¹…•ÌÉ½ÕÑ•ÌÙ¥„Í•±˜¹¡¥ÍÑ€İ¥Ñ ¼ ¥À…¹‰…¬ ¥€°ÍÕÁÁ½ÉÑ¥¹œÁÕ‰±¥ŒÉ½ÕÑ•Ì€¡¡½µ•€°±½¥¹€°…‰½ÕÑ€¤…¹É½±”µ…Ñ•Ù¥•İÌ€¡ÍÑÕ‘•¹Ñ€°ÍÑ…™™€°…‘µ¥¹€¤¸(´I•ÍÁ½¹Í¥Ù”U$1…å½ÕĞèUÍ•Ì€ØĞÁÁá€µ½‰¥±”‰É•…­Á½¥¹ÑÌ…¹±•ĞI•ÍÁ½¹Í¥Ù•I½İ€½±Õµ¸ÍÁ…¹Ì¸(´Íå¹ŒáÑ•É¹…°A$%¹Ñ•É…Ñ¥½¸€¡9…•É…Ñ•±¥•¹Ñ€¤èÍå¹Œ¡ÑÑÁá€±¥•¹Ğ™½È9…•È¹…Ñ”ÁÕ‰±¥Œ¡½±¥‘…åÌİ¥Ñ Ñ¥µ•½ÕĞ¡…¹‘±¥¹œ°¥¸µµ•µ½ÉäQQ0…¡¥¹œ°…¹¥Í}±½…‘¥¹€ÍÑ…Ñ”¡½½­Ì¸((ŒŒ€Ì¸EÕ…±¥ÑäÍÍÕÉ…¹”°Q•ÍÑ¥¹œ€˜$½A¥Á•±¥¹”(´1¥¹Ñ¥¹œ€˜½Éµ…ÑÑ¥¹œèIÕ™˜€¡A@€à°¥µÁ½ÉĞÍ½ÉÑ¥¹œ°‰Õ‰•…È°Í•ÕÉ¥ÑäÉÕ±•Ì¤¸(´ÕÑ½µ…Ñ•Q•ÍÑ¥¹œèAåÑ•ÍĞİ¥Ñ ÁåÑ•ÍĞµ½Ù€½Ù•É¥¹œ!5Ñ…µÁ•È‘•Ñ•Ñ¥½¸°9…•È¹…Ñ”…¡¥¹œ½Ñ¥µ•½ÕÑÌ°…¹Íµ½­”Ñ•ÍÑÌ¸(´½¹Ñ¥¹Õ½ÕÌ%¹Ñ•É…Ñ¥½¸è€¹¥Ñ¡Õˆ½İ½É­™±½İÌ½¤¹åµ±€ÉÕ¹ÌIÕ™˜°ÁåÑ•ÍĞµ½Ø°	…¹‘¥Ğ°…¹Á¥Àµ…Õ‘¥Ğ½¸•Ù•ÉäÁÕÍ …¹ÁÕ±°É•ÅÕ•ÍĞÑ¼µ…¥¹€¸((ŒŒ€Ğ¸	Õ¥±°A…­…¥¹œ€˜I•±•…Í”¹¥¹••É¥¹œ(´A…­…¥¹œè!…Ñ¡±¥¹œ‰Õ¥±‘Ì±¥¹•±¥™Ğ´Ä¸À¸ÀµÁäÌµ¹½¹”µ…¹ä¹İ¡±€…¹±¥¹•±¥™Ğ´Ä¸À¸À¹Ñ…È¹é€İ¥Ñ ‘¥ÍĞ½M!ÈÔÙMU5L¹ÑáÑ€¸(´Y•ÉÍ¥½¹¥¹œèM•µ…¹Ñ¥ŒY•ÉÍ¥½¹¥¹œ€¡ØÄ¸À¸Á€¤ÑÉ…­•¥¸!91=¹µ‘€…¹…¹¹½Ñ…Ñ•¥ĞÑ…œ¸(
+LineLift uses a modular dual-package layout separating the Flet 1.x frontend (src/linelift) from the backend services (ackend/linelift), managed by Hatchling in pyproject.toml.
+
+## 2. Key Architectural Decisions & Design Patterns
+- **Stack-Based Navigation:** App manages routes via self.hist with go() and ack(), supporting public routes (home, login, bout) and role-gated views (student, staff, dmin).
+- **Responsive UI Layout:** Uses 640px mobile breakpoints and Flet ResponsiveRow column spans.
+- **Async External API Integration (NagerDateClient):** Async httpx client for Nager.Date public holidays with timeout handling, in-memory TTL caching, and is_loading state hooks.
+
+## 3. Quality Assurance, Testing & CI/CD Pipeline
+- **Linting & Formatting:** Ruff (PEP 8, import sorting, bugbear, security rules).
+- **Automated Testing:** Pytest with pytest-cov covering HMAC tamper detection, Nager.Date caching/timeouts, and smoke tests.
+- **Continuous Integration:** .github/workflows/ci.yml runs Ruff, pytest-cov, Bandit, and pip-audit on every push and pull request to main.
+
+## 4. Build, Packaging & Release Engineering
+- **Packaging:** Hatchling builds linelift-1.0.0-py3-none-any.whl and linelift-1.0.0.tar.gz with dist/SHA256SUMS.txt.
+- **Versioning:** Semantic Versioning (1.0.0) tracked in CHANGELOG.md and annotated Git tag.

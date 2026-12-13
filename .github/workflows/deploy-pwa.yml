@@ -1,0 +1,57 @@
+﻿name: Deploy LineLift PWA to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-and-deploy-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Flet and export web app
+        run: |
+          python -m pip install --upgrade pip flet
+          python -m pip install .
+          ENTRY=$(find . -maxdepth 4 -type f \( -name "main.py" -o -name "app.py" \) ! -path "*test*" | head -n 1)
+          flet build web "$ENTRY" --project "LineLift" --description "CSPC Smart Queue Tracking System"
+      - name: Prepare docs folder as installable PWA
+        run: |
+          rm -rf docs/*
+          cp -r build/web/* docs/
+          touch docs/.nojekyll
+          cat << 'EOF' > docs/manifest.json
+          {
+            "name": "LineLift",
+            "short_name": "LineLift",
+            "description": "CSPC Transaction Reservation and Queue Tracking System",
+            "start_url": "/LineLift/",
+            "scope": "/LineLift/",
+            "display": "standalone",
+            "background_color": "#1a2238",
+            "theme_color": "#1a2238",
+            "icons": [
+              {
+                "src": "icons/Icon-192.png",
+                "sizes": "192x192",
+                "type": "image/png"
+              },
+              {
+                "src": "icons/Icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png"
+              }
+            ]
+          }
+          EOF
+      - name: Push compiled PWA to docs/
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/
+          git commit -m "deploy: update installable LineLift web app in docs/" || exit 0
+          git push

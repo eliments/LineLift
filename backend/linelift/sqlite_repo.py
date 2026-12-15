@@ -25,7 +25,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     username      TEXT PRIMARY KEY,
     name          TEXT NOT NULL,
-    role          TEXT NOT NULL CHECK (role IN ('student', 'staff', 'admin')),
+    role          TEXT NOT NULL CHECK (role IN ('student', 'staff', 'admin', 'auditor')),
     office        TEXT,
     password_hash TEXT NOT NULL
 );
@@ -102,7 +102,39 @@ class SQLiteRepository(Repository):
         if path != ":memory:":
             self._db.execute("PRAGMA journal_mode = WAL")   # readers do not block the writer
         self._db.executescript(SCHEMA)
+        self._migrate_user_roles()
         self._seed_offices()
+
+    def _migrate_user_roles(self):
+        """Allow Auditor accounts in existing SQLite databases."""
+        with self._tx() as db:
+            row = db.execute(
+                "SELECT sql FROM sqlite_master WHERE type = ? AND name = ?",
+                ("table", "users"),
+            ).fetchone()
+
+            if row and "'auditor'" not in row["sql"]:
+                db.execute("""
+                    CREATE TABLE users_new (
+                        username TEXT PRIMARY KEY,
+                        name TEXT NOT NULL,
+                        role TEXT NOT NULL CHECK (
+                            role IN ('student', 'staff', 'admin', 'auditor')
+                        ),
+                        office TEXT,
+                        password_hash TEXT NOT NULL
+                    )
+                """)
+
+                db.execute("""
+                    INSERT INTO users_new
+                    (username, name, role, office, password_hash)
+                    SELECT username, name, role, office, password_hash
+                    FROM users
+                """)
+
+                db.execute("DROP TABLE users")
+                db.execute("ALTER TABLE users_new RENAME TO users")
 
     # ---- plumbing ------------------------------------------------------------
     @contextmanager

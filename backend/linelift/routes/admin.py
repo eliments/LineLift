@@ -65,8 +65,12 @@ def create_user():
         raise ApiError(400, "Username: 3 to 20 letters, numbers, dots, dashes or underscores.", "bad_request")
     role, name = text(data, "role", 1, 10), text(data, "name", 2, 80)
     password = text(data, "password", 6, 128, strip=False)
-    if role not in ("staff", "admin"):
-        raise ApiError(400, "Role must be 'staff' or 'admin'. Students register themselves.", "bad_request")
+    if role not in ("staff", "admin", "auditor"):
+        raise ApiError(
+            400,
+            "Role must be 'staff', 'admin' or 'auditor'. Students register themselves.",
+            "bad_request",
+        )
     office = None
     if role == "staff":
         office = text(data, "office", 1, 10).upper()

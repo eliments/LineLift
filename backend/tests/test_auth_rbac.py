@@ -110,6 +110,27 @@ def test_admin_creates_staff_and_cannot_remove_self(client, admin):
     assert client.post("/api/admin/users", headers=admin, json={"username": "bad", "name": "Bad Role",
                                                                 "password": "secret1", "role": "student"}).status_code == 400
 
+def test_admin_can_create_auditor(client, admin):
+    response = client.post(
+        "/api/admin/users",
+        headers=admin,
+        json={
+            "username": "auditor1",
+            "name": "Test Auditor",
+            "password": "secret1",
+            "role": "auditor",
+        },
+    )
+
+    assert response.status_code == 201, response.json
+    assert response.json["user"]["role"] == "auditor"
+    assert response.json["user"]["office"] is None
+
+    auditor = sign_in(client, "auditor1", "secret1")
+
+    assert client.get("/api/admin/report", headers=auditor).status_code == 200
+    assert client.post("/api/admin/reset-today", headers=auditor).status_code == 403
+
 
 def test_removed_account_loses_access_immediately(client, admin):
     client.post("/api/admin/users", headers=admin, json={"username": "temp1", "name": "Temp Staff",

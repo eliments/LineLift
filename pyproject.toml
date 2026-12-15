@@ -3,7 +3,7 @@ name = "linelift"
 version = "0.1.0"
 description = "Queue and appointment system for CSPC offices"
 requires-python = ">=3.12"
-dependencies = ["flet==0.86.5", "httpx"]
+dependencies = ["flet==0.86.5", "httpx", "bcrypt", "PyJWT", "cryptography", "python-dotenv"]
 
 [tool.ruff]
 line-length = 100

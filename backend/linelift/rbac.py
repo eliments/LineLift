@@ -7,22 +7,44 @@ from flask_jwt_extended import get_jwt_identity, jwt_required
 from .errors import ApiError
 from .utils import get_repo
 
+
 PERMISSIONS = {
-    "student": {"queue.view", "ticket.create", "ticket.cancel.own", "appointment.book"},
-    "staff": {"queue.view", "queue.call", "queue.complete", "walkin.issue"},
-    "admin": {"queue.view", "capacity.set", "reports.view", "accounts.manage", "data.reset",
-              "calendar.manage"},
+    "student": {
+        "queue.view",
+        "ticket.create",
+        "ticket.cancel.own",
+        "appointment.book",
+    },
+    "staff": {
+        "queue.view",
+        "queue.call",
+        "queue.complete",
+        "walkin.issue",
+        "reports.view",
+    },
+    "admin": {
+        "capacity.set",
+        "reports.view",
+        "accounts.manage",
+        "data.reset",
+        "calendar.manage",
+        "queue.view",
+    },
+    "auditor": {
+        "queue.view",
+        "reports.view",
+    },
 }
 
 PERMISSION_LABELS = {
-    "queue.view": "View the live queue board",
+    "queue.view": "View the queue and booking information",
     "ticket.create": "Get a queue number",
-    "ticket.cancel.own": "Cancel own number",
+    "ticket.cancel.own": "Cancel own queue number",
     "appointment.book": "Book, cancel and check in to own appointments",
     "queue.call": "Call next student (own office only)",
-    "queue.complete": "Mark done or no-show (own office only)",
+    "queue.complete": "Complete queue ticket (own office only)",
     "walkin.issue": "Issue walk-in number (own office only)",
-    "capacity.set": "Set students to accommodate",
+    "capacity.set": "Manage office capacity",
     "reports.view": "View reports",
     "accounts.manage": "Manage staff and admin accounts",
     "data.reset": "Clear today's numbers",
@@ -35,9 +57,18 @@ def has_permission(role, permission):
 
 
 def permission_matrix():
-    return [{"permission": p, "label": label,
-             "roles": [r for r in ("student", "staff", "admin") if has_permission(r, p)]}
-            for p, label in PERMISSION_LABELS.items()]
+    return [
+        {
+            "permission": permission,
+            "label": label,
+            "roles": [
+                role
+                for role in ("student", "staff", "admin", "auditor")
+                if has_permission(role, permission)
+            ],
+        }
+        for permission, label in PERMISSION_LABELS.items()
+    ]
 
 
 def current_user():

@@ -1,4 +1,4 @@
-# LineLift
+﻿# LineLift
 
 LineLift is a queue and appointment system for the Registrar, Cashier, and ID Validation offices of Camarines Sur Polytechnic Colleges (CSPC).
 

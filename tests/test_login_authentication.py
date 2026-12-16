@@ -1,7 +1,8 @@
 
 import sqlite3
+from datetime import UTC, datetime, timedelta
+
 import pytest
-from datetime import datetime, timedelta, timezone
 
 from src.services.auth import (
     authenticate_user,
@@ -65,7 +66,7 @@ def test_successful_login(db):
 
 
 def test_wrong_password_is_rejected(db):
-    success, user, message = authenticate_user(
+    success, user, _message = authenticate_user(
         db,
         "demo_student",
         "WrongPassword123!"
@@ -83,7 +84,7 @@ def test_wrong_password_is_rejected(db):
 
 
 def test_unknown_username_is_rejected(db):
-    success, user, message = authenticate_user(
+    success, user, _message = authenticate_user(
         db,
         "unknown_user",
         "RiverStone!2026"
@@ -95,7 +96,7 @@ def test_unknown_username_is_rejected(db):
 
 def test_account_locks_after_five_failed_attempts(db):
     for _ in range(5):
-        success, user, message = authenticate_user(
+        success, _user, _message = authenticate_user(
             db,
             "demo_student",
             "WrongPassword123!"
@@ -124,7 +125,7 @@ def test_locked_account_rejects_correct_password(db):
             "WrongPassword123!"
         )
 
-    success, user, message = authenticate_user(
+    success, user, _message = authenticate_user(
         db,
         "demo_student",
         "RiverStone!2026"
@@ -144,7 +145,7 @@ def test_successful_login_resets_failed_attempts(db):
         )
 
     # Then log in with the correct password.
-    success, user, message = authenticate_user(
+    success, _user, _message = authenticate_user(
         db,
         "demo_student",
         "RiverStone!2026"
@@ -172,7 +173,7 @@ def test_inactive_account_cannot_login(db):
     )
     db.commit()
 
-    success, user, message = authenticate_user(
+    success, user, _message = authenticate_user(
         db,
         "demo_student",
         "RiverStone!2026"
@@ -183,7 +184,7 @@ def test_inactive_account_cannot_login(db):
 
 
 def test_lockout_duration_is_15_minutes(db):
-    before_attempts = datetime.now(timezone.utc)
+    before_attempts = datetime.now(UTC)
 
     for _ in range(5):
         authenticate_user(
@@ -192,7 +193,7 @@ def test_lockout_duration_is_15_minutes(db):
             "WrongPassword123!"
         )
 
-    after_attempts = datetime.now(timezone.utc)
+    after_attempts = datetime.now(UTC)
 
     locked_until = db.execute(
         "SELECT locked_until FROM users WHERE username = ?",

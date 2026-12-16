@@ -346,7 +346,7 @@ def get_audit_logs(connection, actor_id, limit=100):
     require_permission(connection, actor_id, "auditlog:read")
 
     if not isinstance(limit, int) or isinstance(limit, bool):
-        raise ValueError("Limit must be an integer.")
+        raise TypeError("Limit must be an integer.")
 
     if limit < 1 or limit > 500:
         raise ValueError("Limit must be between 1 and 500.")

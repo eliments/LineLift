@@ -1,6 +1,5 @@
 
 import sqlite3
-from pathlib import Path
 
 from src.data.seed_demo import DATABASE_PATH
 

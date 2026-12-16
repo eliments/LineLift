@@ -1,6 +1,6 @@
 import sqlite3
 
-from src.services.auth import issue_token, user_from_token, logout
+from src.services.auth import issue_token, logout, user_from_token
 
 
 def test_logged_out_token_is_rejected(monkeypatch):

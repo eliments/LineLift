@@ -3,8 +3,8 @@ import pytest
 from cryptography.fernet import Fernet
 
 from src.services.encryption import (
-    encrypt_field,
     decrypt_field,
+    encrypt_field,
     mask_contact,
 )
 

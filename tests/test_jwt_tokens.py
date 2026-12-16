@@ -1,14 +1,14 @@
-import jwt
 import sqlite3
-from datetime import datetime, timedelta, timezone
-from src.services.auth import TOKEN_EXPIRY_MINUTES
+from datetime import UTC, datetime, timedelta
 
+import jwt
 import pytest
 
 from src.services.auth import (
+    TOKEN_EXPIRY_MINUTES,
     issue_token,
-    user_from_token,
     logout,
+    user_from_token,
 )
 
 # Test-only secret: longer than 32 bytes
@@ -59,7 +59,7 @@ def test_valid_token_returns_user_id(db):
 def test_expired_token_is_rejected(db):
     payload = {
         "sub": "1",
-        "exp": datetime.now(timezone.utc) - timedelta(minutes=1),
+        "exp": datetime.now(UTC) - timedelta(minutes=1),
         "jti": "expired-token"
     }
 
@@ -85,7 +85,7 @@ def test_tampered_token_is_rejected(db):
 def test_none_algorithm_token_is_rejected(db):
     payload = {
         "sub": "1",
-        "exp": datetime.now(timezone.utc) + timedelta(minutes=15),
+        "exp": datetime.now(UTC) + timedelta(minutes=15),
         "jti": "none-algorithm-token"
     }
 
@@ -131,11 +131,11 @@ def test_token_expiry_is_15_minutes(db):
 
     issued_expiry = datetime.fromtimestamp(
         payload["exp"],
-        timezone.utc
+        UTC
     )
 
     expected_expiry = (
-        datetime.now(timezone.utc)
+        datetime.now(UTC)
         + timedelta(minutes=TOKEN_EXPIRY_MINUTES)
     )
 

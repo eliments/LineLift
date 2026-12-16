@@ -1,5 +1,6 @@
 
 import sqlite3
+
 import pytest
 
 from src.services.rbac import get_audit_logs

@@ -1,7 +1,7 @@
 from src.services.auth import (
+    BCRYPT_COST,
     hash_password,
     verify_password,
-    BCRYPT_COST,
 )
 
 

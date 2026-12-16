@@ -1,11 +1,11 @@
-import bcrypt
-import secrets
 import os
-import jwt
+import secrets
 import sqlite3
-
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from datetime import datetime, timedelta, timezone
+
+import bcrypt
+import jwt
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -71,7 +71,7 @@ def hash_password(plain: str) -> str:
     """
 
     if not isinstance(plain, str):
-        raise ValueError("Password must be valid text.")
+        raise TypeError("Password must be valid text.")
 
     password_bytes = plain.encode("utf-8")
 
@@ -157,7 +157,7 @@ def authenticate_user(
         return False, None, "Invalid username or password."
 
     # Use UTC so timestamps are consistent across devices.
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
 
     # Find the account.
     connection.row_factory = sqlite3.Row
@@ -189,7 +189,7 @@ def authenticate_user(
             locked_until = datetime.fromisoformat(user["locked_until"])
 
             if locked_until.tzinfo is None:
-                locked_until = locked_until.replace(tzinfo=timezone.utc)
+                locked_until = locked_until.replace(tzinfo=UTC)
 
         except ValueError:
             # Treat an invalid lock timestamp as locked for safety.
@@ -272,7 +272,7 @@ def issue_token(user_id: int) -> str:
     if type(user_id) is not int or user_id <= 0:
         raise ValueError("A valid user ID is required.")
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expires_at = now + timedelta(minutes=TOKEN_EXPIRY_MINUTES)
 
     payload = {

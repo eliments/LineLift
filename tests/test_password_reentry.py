@@ -1,8 +1,9 @@
 
 import sqlite3
+
 import pytest
 
-from src.services.auth import verify_user_password, hash_password
+from src.services.auth import hash_password, verify_user_password
 
 
 @pytest.fixture

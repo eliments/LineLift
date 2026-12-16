@@ -1,9 +1,9 @@
 
 import sqlite3
+
 import pytest
 
 from src.services.rbac import has_permission
-
 
 # All permissions from docs/security_design.md
 ROLE_PERMISSIONS = {

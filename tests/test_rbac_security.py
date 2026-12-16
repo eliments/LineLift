@@ -1,11 +1,12 @@
 
 import sqlite3
+
 import pytest
 
 from src.services.rbac import (
-    require_no_self_escalation,
     require_auditor_exclusivity,
     require_last_admin_protection,
+    require_no_self_escalation,
 )
 
 

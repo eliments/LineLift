@@ -1,7 +1,9 @@
 import os
-from src.services.rbac import require_permission
+
 from cryptography.fernet import Fernet, InvalidToken
 from dotenv import load_dotenv
+
+from src.services.rbac import require_permission
 
 load_dotenv()
 

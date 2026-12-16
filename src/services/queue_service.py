@@ -2,11 +2,11 @@
 import sqlite3
 from datetime import date
 
-from src.services.encryption import encrypt_field
 from src.services.booking_security import (
     generate_booking_code,
     hash_booking_code,
 )
+from src.services.encryption import encrypt_field
 
 
 def issue_walkin_ticket(

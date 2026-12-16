@@ -3,8 +3,8 @@ import sqlite3
 
 import pytest
 
-from src.viewmodels.login_viewmodel import LoginViewModel
 from src.services.auth import hash_password
+from src.viewmodels.login_viewmodel import LoginViewModel
 
 
 @pytest.fixture

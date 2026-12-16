@@ -1,9 +1,10 @@
 
 import sqlite3
+
 import pytest
 
-from src.viewmodels.admin_viewmodel import AdminViewModel
 from src.services.auth import hash_password
+from src.viewmodels.admin_viewmodel import AdminViewModel
 
 
 @pytest.fixture

@@ -1,0 +1,14 @@
+﻿{
+  "name": "LineLift",
+  "short_name": "LineLift",
+  "description": "CSPC Transaction Reservation and Queue Tracking System",
+  "start_url": "/LineLift/",
+  "scope": "/LineLift/",
+  "display": "standalone",
+  "background_color": "#162038",
+  "theme_color": "#162038",
+  "icons": [
+    { "src": "logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

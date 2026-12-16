@@ -1,11 +1,11 @@
 from src.data.database import get_database_connection
 from src.services.auth import verify_user_password
 from src.services.rbac import (
-    get_user_roles,
-    get_user_permissions,
     assign_role,
-    remove_role,
     deactivate_user,
+    get_user_permissions,
+    get_user_roles,
+    remove_role,
 )
 
 

@@ -1,21 +1,19 @@
 
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
-import pytest
 import jwt
+import pytest
 
 from src.services.auth import (
     issue_token,
-    user_from_token,
     logout,
+    user_from_token,
 )
-
 from src.services.rbac import (
     deactivate_user,
     require_permission,
 )
-
 
 TEST_SECRET = "linelift-test-secret-for-jwt-signing-2026"
 
@@ -114,7 +112,7 @@ def test_active_session_is_valid(db):
 def test_expired_session_is_rejected(db):
     expired_payload = {
         "sub": "1",
-        "exp": datetime.now(timezone.utc) - timedelta(minutes=1),
+        "exp": datetime.now(UTC) - timedelta(minutes=1),
         "jti": "expired-session",
     }
 

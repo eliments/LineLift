@@ -3,13 +3,12 @@
 import getpass
 import os
 import sqlite3
-from pathlib import Path
 
 import bcrypt
-from src.services.encryption import encrypt_field
-from src.services.auth import validate_password
-from src.data.config import DATABASE_PATH, PROJECT_ROOT
 
+from src.data.config import DATABASE_PATH, PROJECT_ROOT
+from src.services.auth import validate_password
+from src.services.encryption import encrypt_field
 
 # Project paths
 SCHEMA_PATH = PROJECT_ROOT / "src" / "data" / "schema_auth.sql"

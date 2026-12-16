@@ -1,12 +1,13 @@
 
 import sqlite3
-import pytest
 from datetime import date
+
+import pytest
 from cryptography.fernet import Fernet
 
-from src.services.queue_service import issue_walkin_ticket
-from src.services.encryption import decrypt_field
 from src.services.booking_security import hash_booking_code
+from src.services.encryption import decrypt_field
+from src.services.queue_service import issue_walkin_ticket
 
 
 @pytest.fixture

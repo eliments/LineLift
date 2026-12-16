@@ -1,10 +1,11 @@
 
 import sqlite3
+
 import pytest
 
 from src.services.capacity_service import (
-    set_daily_capacity,
     get_daily_capacity,
+    set_daily_capacity,
 )
 
 

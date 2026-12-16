@@ -1,13 +1,35 @@
-name: CI
-on: [push, pull_request]
+﻿name: LineLift CI
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+
 jobs:
-  check:
+  quality-and-security:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - run: ruff check .
-      - run: pytest -q
+          python-version: "3.13"
+
+      - name: Install dependencies and tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e . pytest pytest-cov ruff bandit pip-audit
+
+      - name: Lint with Ruff
+        run: ruff check src tests
+
+      - name: Run tests with coverage
+        run: pytest tests --cov=linelift --cov-report=term-missing
+
+      - name: Security static analysis (Bandit)
+        run: bandit -c pyproject.toml -r src/linelift
+
+      - name: Dependency vulnerability audit (pip-audit)
+        run: pip-audit

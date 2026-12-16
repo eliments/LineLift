@@ -1,11 +1,12 @@
 
 import sqlite3
+
 import pytest
 
 from src.services.rbac import (
     assign_role,
-    remove_role,
     deactivate_user,
+    remove_role,
 )
 
 

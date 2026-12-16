@@ -1,5 +1,5 @@
-import secrets
 import hashlib
+import secrets
 
 
 def generate_booking_code() -> str:

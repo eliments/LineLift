@@ -1,12 +1,13 @@
 
 import sqlite3
+
 import pytest
 
 from src.services.rbac import (
-    get_user_roles,
     get_user_permissions,
-    has_role,
+    get_user_roles,
     has_permission,
+    has_role,
     require_permission,
 )
 

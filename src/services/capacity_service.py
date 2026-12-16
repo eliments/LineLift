@@ -3,8 +3,7 @@
 import sqlite3
 from datetime import date
 
-from src.services.rbac import require_permission, record_audit_log
-
+from src.services.rbac import record_audit_log, require_permission
 
 
 def set_daily_capacity(

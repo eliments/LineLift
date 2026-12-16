@@ -30,31 +30,110 @@ def office_settings(app, o, issued):
         horizontal_alignment=T.STRETCH))
 
 
+
 class ReportPanel(Live):
     def fetch(self):
         return self.app.api.report()
 
     def build(self, rep):
         def stat(label, value):
-            return ft.Container(expand=1, padding=ft.Padding.symmetric(horizontal=10, vertical=6), border_radius=8,
-                                bgcolor=T.a(T.WHITE, 0.08), content=ft.Column(spacing=0, tight=True, controls=[
-                                    T.muted(label, 12), T.text("—" if value is None else str(value), 16, T.W.W_700)]))
+            return ft.Container(
+                expand=1,
+                padding=ft.Padding.symmetric(horizontal=10, vertical=6),
+                border_radius=8,
+                bgcolor=T.a(T.WHITE, 0.08),
+                content=ft.Column(
+                    spacing=0,
+                    tight=True,
+                    controls=[
+                        T.muted(label, 12),
+                        T.text(
+                            "—" if value is None else str(value),
+                            16,
+                            T.W.W_700
+                        )
+                    ]
+                )
+            )
+
         cards = []
+
         for r in rep["offices"]:
             avg = lambda v: None if v is None else f"{v} min"
-            cards.append(T.outlined(ft.Column(spacing=8, controls=[
-                T.h3(r["name"]),
-                *self.stat_rows([stat("Issued", r["issued"]), stat("Served", r["served"]), stat("No-shows", r["no_shows"]),
-                                 stat("Cancelled", r["cancelled"]), stat("Avg wait", avg(r["avg_wait_minutes"])),
-                                 stat("Avg service", avg(r["avg_service_minutes"])), stat("Peak hour", r["peak_hour"])])],
-                horizontal_alignment=T.STRETCH)))
-        return ft.Column(cards, spacing=12)
 
+            cards.append(
+                T.outlined(
+                    ft.Column(
+                        spacing=8,
+                        controls=[
+                            T.h3(r["name"]),
+                            *self.stat_rows([
+                                stat("Issued", r["issued"]),
+                                stat("Served", r["served"]),
+                                stat("No-shows", r["no_shows"]),
+                                stat("Cancelled", r["cancelled"]),
+                                stat("Avg wait", avg(r["avg_wait_minutes"])),
+                                stat("Avg service", avg(r["avg_service_minutes"])),
+                                stat("Peak hour", r["peak_hour"])
+                            ])
+                        ],
+                        horizontal_alignment=T.STRETCH
+                    )
+                )
+            )
+
+        # Compare the performance of all offices.
+        table = ft.DataTable(
+            columns=[
+                ft.DataColumn(label=ft.Text("Office")),
+                ft.DataColumn(label=ft.Text("Issued"), numeric=True),
+                ft.DataColumn(label=ft.Text("Served"), numeric=True),
+                ft.DataColumn(label=ft.Text("No-shows"), numeric=True),
+                ft.DataColumn(label=ft.Text("Cancelled"), numeric=True),
+                ft.DataColumn(label=ft.Text("Avg wait"), numeric=True),
+                ft.DataColumn(label=ft.Text("Avg service"), numeric=True)
+            ],
+            rows=[
+                ft.DataRow(
+                    cells=[
+                        ft.DataCell(ft.Text(str(r["name"]))),
+                        ft.DataCell(ft.Text(str(r["issued"]))),
+                        ft.DataCell(ft.Text(str(r["served"]))),
+                        ft.DataCell(ft.Text(str(r["no_shows"]))),
+                        ft.DataCell(ft.Text(str(r["cancelled"]))),
+                        ft.DataCell(ft.Text(avg(r["avg_wait_minutes"]) or "—")),
+                        ft.DataCell(ft.Text(avg(r["avg_service_minutes"]) or "—"))
+                    ]
+                )
+                for r in rep["offices"]
+            ],
+            column_spacing=16,
+            data_row_min_height=45,
+            heading_row_height=45
+        )
+
+        return ft.Column(
+            controls=[
+                *cards,
+                T.h3("Office Performance Comparison"),
+                ft.Row(
+                    controls=[table],
+                    scroll=ft.ScrollMode.AUTO
+                )
+            ],
+            spacing=12
+        )
 
     def stat_rows(self, stats):
         per = 2 if self.app.mobile else 4
-        return [ft.Row(stats[i:i + per] + [ft.Container(expand=1)] * (per - len(stats[i:i + per])), spacing=8)
-                for i in range(0, len(stats), per)]
+        return [
+            ft.Row(
+                stats[i:i + per] +
+                [ft.Container(expand=1)] * (per - len(stats[i:i + per])),
+                spacing=8
+            )
+            for i in range(0, len(stats), per)
+        ]
 
 
 class AccountsPanel:

@@ -1,3 +1,4 @@
+
 from flask import Blueprint, current_app, jsonify, request
 from flask_jwt_extended import get_jwt, jwt_required
 
@@ -12,7 +13,11 @@ bp = Blueprint("auth", __name__)
 
 @bp.post("/auth/register")
 def register():
-    user = svc.register_student(get_repo(), json_body())
+    user = svc.register_student(
+        get_repo(),
+        json_body(),
+        current_app.config.get("FIELD_KEY"),
+    )
     return jsonify(user=svc.user_view(user), token=svc.make_token(user)), 201
 
 

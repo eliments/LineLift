@@ -49,6 +49,43 @@ class Live:
 def pretty_date(iso, fmt="%A, %B %d"):
     return dt.date.fromisoformat(iso).strftime(fmt).replace(" 0", " ")
 
+def confirm_admin_password(app, title, message, action):
+    """Ask the administrator to re-enter their password before a sensitive action."""
+    password = T.field(
+        "Current administrator password",
+        password=True,
+        can_reveal_password=True,
+    )
+
+    def confirm(e):
+        value = password.value or ""
+
+        if not value:
+            app.toast("Enter your current password.", True)
+            return
+
+        app.page.pop_dialog()
+        action(value)
+
+    app.page.show_dialog(ft.AlertDialog(
+        modal=True,
+        title=ft.Text(title),
+        content=ft.Column(
+            tight=True,
+            controls=[
+                ft.Text(message),
+                password,
+            ],
+        ),
+        actions=[
+            ft.TextButton(
+                "Cancel",
+                on_click=lambda e: app.page.pop_dialog(),
+            ),
+            ft.TextButton("Confirm", on_click=confirm),
+        ],
+    ))
+
 
 # ---- queue board -----------------------------------------------------------------
 def office_card(o):
@@ -117,23 +154,52 @@ class CalendarPanel:
                 self.date_box.update()
         self.app.page.show_dialog(ft.DatePicker(on_change=chosen))
 
+
     def add(self, e):
-        try:
-            self.app.api.add_closure(self.date_box.value.strip(), self.name_box.value.strip())
-            self.date_box.value = self.name_box.value = ""
-            self.app.toast("Closure added.")
-            self.app.refresh_now()
-            self.load()
-        except ApiError as err:
-            self.app.toast(err.message, True)
+        date_iso = self.date_box.value.strip()
+        name = self.name_box.value.strip()
+
+        if not date_iso or not name:
+            self.app.toast("Enter a date and reason.", True)
+            return
+
+        def perform(current_password):
+            try:
+                self.app.api.add_closure(date_iso, name, current_password)
+                self.date_box.value = ""
+                self.name_box.value = ""
+                self.app.toast("Closure added.")
+                self.app.refresh_now()
+                self.load()
+            except ApiError as err:
+                self.app.toast(err.message, True)
+
+        confirm_admin_password(
+            self.app,
+            "Confirm closure",
+            "Re-enter your administrator password to add this closed day.",
+            perform,
+        )
+
+
 
     def remove(self, date_iso):
-        try:
-            self.app.api.remove_closure(date_iso)
-            self.app.refresh_now()
-            self.load()
-        except ApiError as err:
-            self.app.toast(err.message, True)
+        def perform(current_password):
+            try:
+                self.app.api.remove_closure(date_iso, current_password)
+                self.app.toast("Closure removed.")
+                self.app.refresh_now()
+                self.load()
+            except ApiError as err:
+                self.app.toast(err.message, True)
+
+        confirm_admin_password(
+            self.app,
+            "Confirm closure removal",
+            f"Re-enter your administrator password to remove the closure on {date_iso}.",
+            perform,
+        )
+
 
     def build(self, month):
         title = dt.date(self.year, self.month, 1).strftime("%B %Y")

@@ -14,7 +14,7 @@ def book(client, headers, time="09:00", day=DAY, office="REG", service="Request 
 
 
 def new_student(client, username):
-    r = client.post("/api/auth/register", json={"username": username, "name": f"Student {username}", "password": "secret1"})
+    r = client.post("/api/auth/register", json={"username": username, "name": f"Student {username}", "password": "LineLift!Secure2026"})
     return {"Authorization": "Bearer " + r.json["token"]}
 
 
@@ -64,7 +64,7 @@ def test_one_upcoming_appointment_per_office(client, student):
 
 
 def test_a_time_fills_up_and_cancelling_frees_it(client, admin, student):
-    client.patch("/api/admin/offices/REG", headers=admin, json={"slot_capacity": 1})
+    client.patch("/api/admin/offices/REG", headers=admin, json={"slot_capacity": 1, "current_password": "admin123"})
     assert book(client, student).status_code == 201
     other = new_student(client, "2466666")
     full = book(client, other)
@@ -90,7 +90,7 @@ def test_check_in_window_priority_and_daily_limit(client, admin, student, regist
     assert early.status_code == 409 and early.json["error"]["code"] == "too_early" and "10:15 AM" in early.json["error"]["message"]
 
     walk_in(client, registrar, name="Waiting first")                 # a regular number taken before the check-in
-    client.patch("/api/admin/offices/REG", headers=admin, json={"capacity": 1})              # daily limit now used up
+    client.patch("/api/admin/offices/REG", headers=admin, json={"capacity": 1, "current_password": "admin123"})         # daily limit now used up
     assert walk_in(client, registrar).status_code == 409
 
     clock.now = clock.now.replace(hour=10, minute=20)
@@ -125,7 +125,7 @@ def test_missed_appointment_cannot_check_in(client, student, clock):
 
 def test_holiday_added_later_marks_booking_closed(client, admin, student):
     book(client, student)
-    client.post("/api/admin/closures", headers=admin, json={"date": DAY, "name": "Suspension"})
+    client.post("/api/admin/closures", headers=admin, json={"date": DAY, "name": "Suspension", "current_password": "admin123"})
     assert client.get("/api/appointments/mine", headers=student).json["appointments"][0]["status"] == "closed"
 
 
@@ -148,7 +148,7 @@ def test_reset_today_puts_checked_in_appointments_back(client, admin, student, c
     clock.now = clock.now.replace(hour=10, minute=20)
     appt = client.get("/api/appointments/mine", headers=student).json["appointments"][0]
     client.post(f"/api/appointments/{appt['id']}/check-in", headers=student)
-    client.post("/api/admin/reset-today", headers=admin)
+    client.post("/api/admin/reset-today", headers=admin, json={"current_password": "admin123"})
     assert client.get("/api/appointments/mine", headers=student).json["appointments"][0]["status"] == "booked"
 
 

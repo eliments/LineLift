@@ -52,7 +52,7 @@ def test_numbers_are_called_in_order_and_one_at_a_time(client, registrar):
 
 def test_cannot_cancel_someone_elses_or_a_served_number(client, student, registrar, admin):
     t = get_number(client, student).json["ticket"]
-    other = client.post("/api/auth/register", json={"username": "2477777", "name": "Other One", "password": "secret1"})
+    other = client.post("/api/auth/register", json={"username": "2477777", "name": "Other One", "password": "LineLift!Secure2026"})
     other_h = {"Authorization": "Bearer " + other.json["token"]}
     assert client.delete(f"/api/tickets/{t['id']}", headers=other_h).status_code == 404
     client.post("/api/offices/REG/call-next", headers=registrar)
@@ -65,7 +65,7 @@ def test_unknown_service_and_office(client, student):
 
 
 def test_daily_limit_set_by_admin(client, admin, registrar, student):
-    assert client.patch("/api/admin/offices/REG", headers=admin, json={"capacity": 2}).status_code == 200
+    assert client.patch("/api/admin/offices/REG", headers=admin, json={"capacity": 2, "current_password": "admin123"}).status_code == 200
     for _ in range(2):
         assert walk_in(client, registrar).status_code == 201
     r = get_number(client, student)
@@ -109,7 +109,7 @@ def test_report_counts(client, student, registrar, admin, clock):
 
 def test_admin_reset_today(client, admin, registrar):
     walk_in(client, registrar)
-    assert client.post("/api/admin/reset-today", headers=admin).status_code == 200
+    assert client.post("/api/admin/reset-today", headers=admin, json={"current_password": "admin123"}).status_code == 200
     assert client.get("/api/board").json["offices"][0]["issued"] == 0
 
 

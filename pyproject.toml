@@ -12,6 +12,10 @@ license = { file = "LICENSE" }
 dependencies = [
   "flet==0.86.5",
   "httpx>=0.27,<1",
+  "bcrypt",
+  "PyJWT",
+  "cryptography",
+  "python-dotenv",
 ]
 
 [project.optional-dependencies]
@@ -23,19 +27,15 @@ dev = [
   "pip-audit>=2.7",
 ]
 
-
 [tool.ruff]
 line-length = 100
 target-version = "py312"
 extend-exclude = ["backend", "frontend"]
 
-
-
 [tool.coverage.report]
 show_missing = true
 skip_covered = true
 fail_under = 0
-
 
 [tool.hatch.build]
 include = ["src/linelift/**/*.py", "src/linelift/assets/**/*"]

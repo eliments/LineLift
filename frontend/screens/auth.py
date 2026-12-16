@@ -5,7 +5,6 @@ import time
 
 import flet as ft
 
-import config
 import theme as T
 from api import ApiError
 from widgets import Board, CalendarPanel, back_button
@@ -90,7 +89,5 @@ def login_card(app):
             T.actions(app.mobile, button,
                       T.ghost("I have an account" if signup else "Register as a student", toggle, T.DEEP)),
             T.text(note, 13, color=T.DEEP)]
-    if config.SHOW_DEMO:
-        rows.append(T.text("Demo accounts: admin / admin123, registrar / staff123 (also cashier, idvalidation), "
-                           "2412345 / student123.", 13, color=T.DEEP))
+
     return ft.Row([T.gradient_card(ft.Column(rows, spacing=10, horizontal_alignment=T.STRETCH), width=width)], alignment=ft.MainAxisAlignment.CENTER)

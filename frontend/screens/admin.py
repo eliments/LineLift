@@ -3,7 +3,8 @@ import flet as ft
 
 import theme as T
 from api import ApiError
-from widgets import CalendarPanel, ClosedBanner, Live, back_button, mounted
+from widgets import CalendarPanel, ClosedBanner, Live, back_button, mounted, confirm_admin_password
+
 
 
 def office_settings(app, o, issued):
@@ -13,14 +14,37 @@ def office_settings(app, o, issued):
     slot = T.field(value=str(o.get("slot_capacity", 5)), keyboard_type=number)
 
     def save(e):
+        def perform(current_password):
+            try:
+                app.api.set_office(
+                    o["id"],
+                    int(cap.value),
+                    int(avg.value),
+                    int(slot.value),
+                    current_password,
+                )
+                app.toast(f"{o['name']} will accept {cap.value} students today.")
+                app.refresh_now()
+            except ValueError:
+                app.toast("Type whole numbers only.", True)
+            except ApiError as err:
+                app.toast(err.message, True)
+
         try:
-            app.api.set_office(o["id"], int(cap.value), int(avg.value), int(slot.value))
-            app.toast(f"{o['name']} will accept {cap.value} students today.")
-            app.refresh_now()
+            int(cap.value)
+            int(avg.value)
+            int(slot.value)
         except ValueError:
             app.toast("Type whole numbers only.", True)
-        except ApiError as err:
-            app.toast(err.message, True)
+            return
+
+        confirm_admin_password(
+            app,
+            "Confirm office changes",
+            "Re-enter your administrator password to save these settings.",
+            perform,
+        )
+
     return T.outlined(ft.Column(spacing=8, controls=[
         T.h3(o["name"]), T.muted(f"{issued} {'number' if issued == 1 else 'numbers'} issued so far today", 15),
         T.labeled("Students to accommodate per day", cap, note="How many numbers this office gives out each day."),
@@ -67,24 +91,50 @@ class AccountsPanel:
         self.office = T.dropdown([(o["id"], o["name"]) for o in offices], offices[0]["id"])
         self.load()
 
+
     def create(self, e):
-        try:
-            self.app.api.create_user(self.username.value.strip(), self.name.value.strip(), self.password.value,
-                                     self.role.value, self.office.value)
-            for f in (self.username, self.name, self.password):
-                f.value = ""
-            self.app.toast("Account created.")
-            self.load()
-        except ApiError as err:
-            self.app.toast(err.message, True)
+        def perform(current_password):
+            try:
+                self.app.api.create_user(
+                    self.username.value.strip(),
+                    self.name.value.strip(),
+                    self.password.value,
+                    self.role.value,
+                    self.office.value,
+                    current_password,
+                )
+                for f in (self.username, self.name, self.password):
+                    f.value = ""
+                self.app.toast("Account created.")
+                self.load()
+            except ApiError as err:
+                self.app.toast(err.message, True)
+
+        confirm_admin_password(
+            self.app,
+            "Confirm account creation",
+            "Re-enter your administrator password to create this account.",
+            perform,
+        )
+
+
 
     def remove(self, username):
-        try:
-            self.app.api.delete_user(username)
-            self.app.toast("Account removed.")
-            self.load()
-        except ApiError as err:
-            self.app.toast(err.message, True)
+        def perform(current_password):
+            try:
+                self.app.api.delete_user(username, current_password)
+                self.app.toast("Account deleted.")
+                self.load()
+            except ApiError as err:
+                self.app.toast(err.message, True)
+
+        confirm_admin_password(
+            self.app,
+            "Confirm account deletion",
+            f"Re-enter your administrator password to delete {username}.",
+            perform,
+        )
+
 
     def load(self):
         try:
@@ -124,20 +174,40 @@ def permission_matrix(app):
     return T.outlined(ft.Column([head, *rows], spacing=10))
 
 
+
 def reset_today(app):
     def really(e):
         app.page.pop_dialog()
-        try:
-            app.api.reset_today()
-            app.toast("Today's numbers were cleared.")
-            app.refresh_now()
-        except ApiError as err:
-            app.toast(err.message, True)
+
+        def perform(current_password):
+            try:
+                app.api.reset_today(current_password)
+                app.toast("Today's numbers were cleared.")
+                app.refresh_now()
+            except ApiError as err:
+                app.toast(err.message, True)
+
+        confirm_admin_password(
+            app,
+            "Confirm number reset",
+            "Re-enter your administrator password to clear today's numbers.",
+            perform,
+        )
+
     app.page.show_dialog(ft.AlertDialog(
-        modal=True, title=ft.Text("Clear today's numbers?"),
-        content=ft.Text("Every number issued today will be deleted. This cannot be undone."),
-        actions=[ft.TextButton("Cancel", on_click=lambda e: app.page.pop_dialog()),
-                 ft.TextButton("Yes, clear them", on_click=really)]))
+        modal=True,
+        title=ft.Text("Clear today's numbers?"),
+        content=ft.Text(
+            "Every number issued today will be deleted. This cannot be undone."
+        ),
+        actions=[
+            ft.TextButton(
+                "Cancel",
+                on_click=lambda e: app.page.pop_dialog(),
+            ),
+            ft.TextButton("Yes, clear them", on_click=really),
+        ],
+    ))
 
 
 def build(app):

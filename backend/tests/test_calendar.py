@@ -29,10 +29,10 @@ def test_month_view_lists_holidays(client):
 
 
 def test_admin_adds_and_removes_closure(client, admin, student, clock):
-    r = client.post("/api/admin/closures", headers=admin, json={"date": "2026-11-26", "name": "Foundation Day"})
+    r = client.post("/api/admin/closures", headers=admin, json={"date": "2026-11-26", "name": "Foundation Day", "current_password": "admin123"})
     assert r.status_code == 201
-    assert client.post("/api/admin/closures", headers=admin, json={"date": "2026-11-26", "name": "Again"}).status_code == 409
+    assert client.post("/api/admin/closures", headers=admin, json={"date": "2026-11-26", "name": "Again", "current_password": "admin123"}).status_code == 409
     assert client.post("/api/tickets", headers=student, json={"office": "REG", "service": "Request TOR"}).status_code == 409
-    assert client.delete("/api/admin/closures/2026-11-26", headers=admin).status_code == 200
+    assert client.delete("/api/admin/closures/2026-11-26", headers=admin, json={"current_password": "admin123"}).status_code == 200
     assert client.post("/api/tickets", headers=student, json={"office": "REG", "service": "Request TOR"}).status_code == 201
     assert client.post("/api/admin/closures", headers=admin, json={"date": "nope", "name": "Bad"}).status_code == 400

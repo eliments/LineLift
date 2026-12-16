@@ -5,3 +5,9 @@ httpx
 pytest
 pytest-cov
 ruff
+bcrypt
+PyJWT
+cryptography
+bandit
+pip-audit
+python-dotenv

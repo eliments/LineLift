@@ -87,10 +87,19 @@ def chip(label, bg=GOLD, fg=DEEP):
 
 def field(hint=None, **kw):
     """A text box. Its name goes above it (see labeled), so nothing overlaps the border."""
-    return ft.TextField(hint_text=hint, hint_style=ft.TextStyle(color=a(INK, 0.5), size=15), filled=True,
-                        bgcolor="#EEF1F7", color=INK, text_size=16,
-                        content_padding=ft.Padding.symmetric(horizontal=14, vertical=14),
-                        border=ft.OutlineInputBorder(side=ft.BorderSide(1, a(INK, 0.3)), border_radius=8), **kw)
+    return ft.TextField(
+        hint_text=hint,
+        hint_style=ft.TextStyle(color=a(INK, 0.5), size=15),
+        filled=True,
+        bgcolor="#EEF1F7",
+        color=INK,
+        text_size=16,
+        content_padding=ft.Padding.symmetric(horizontal=14, vertical=14),
+        border=ft.InputBorder.OUTLINE,
+        border_color=a(INK, 0.3),
+        border_radius=8,
+        **kw
+    )
 
 
 def labeled(label, control, color=WHITE, note=None):

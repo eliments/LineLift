@@ -7,7 +7,7 @@ method below, then return it from build_repository() in linelift/__init__.py.
 Nothing else in the project needs to change. memory_repo.py is a complete working example.
 
 Data shapes (plain dicts):
-  user    {"username", "name", "role": student|staff|admin, "office": "REG"|None, "password_hash"}
+  user    {"username", "name", "role": student|staff|admin|auditor, "office": "REG"|None, "password_hash", "is_active": True}
   office  {"id", "name", "capacity", "avg_minutes", "slot_capacity", "services": [str]}
   ticket  {"id", "office", "number", "day": "YYYY-MM-DD", "name", "student_id", "service",
            "status": waiting|serving|done|no_show|cancelled, "walk_in": bool,
@@ -47,6 +47,15 @@ class Repository(ABC):
 
     @abstractmethod
     def delete_user(self, username): """Delete a user. Return True if it existed."""
+
+    @abstractmethod
+    def update_password_hash(self, username, password_hash):
+        """Replace a user's password hash. Return True if the user existed."""
+
+
+    @abstractmethod
+    def set_user_active(self, username, is_active):
+        """Activate or deactivate an account. Return True if the user existed."""
 
     # ---- offices -----------------------------------------------------------
     @abstractmethod

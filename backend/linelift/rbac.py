@@ -29,6 +29,7 @@ PERMISSIONS = {
         "data.reset",
         "calendar.manage",
         "queue.view",
+        "user:contact:view",
     },
     "auditor": {
         "queue.view",
@@ -49,6 +50,7 @@ PERMISSION_LABELS = {
     "accounts.manage": "Manage staff and admin accounts",
     "data.reset": "Clear today's numbers",
     "calendar.manage": "Manage holidays and closures",
+    "user:contact:view": "View unmasked user contact information",
 }
 
 
@@ -72,8 +74,13 @@ def permission_matrix():
 
 
 def current_user():
-    """The account behind the login token, read fresh so removed accounts lose access at once."""
-    return get_repo().get_user(get_jwt_identity())
+    """Return the account only if it still exists and is active."""
+    user = get_repo().get_user(get_jwt_identity())
+
+    if user is None or not user.get("is_active", True):
+        return None
+
+    return user
 
 
 def require_permission(permission, scope_office=False):

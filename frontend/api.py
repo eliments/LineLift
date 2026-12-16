@@ -125,30 +125,51 @@ class Api:
     def admin_offices(self):
         return self._call("GET", "/admin/offices")["offices"]
 
-    def set_office(self, office_id, capacity, avg_minutes, slot_capacity):
-        return self._call("PATCH", f"/admin/offices/{office_id}",
-                          {"capacity": capacity, "avg_minutes": avg_minutes, "slot_capacity": slot_capacity})
+
+    def set_office(self, office_id, capacity, avg_minutes, slot_capacity, current_password):
+        return self._call("PATCH", f"/admin/offices/{office_id}", {
+            "capacity": capacity,
+            "avg_minutes": avg_minutes,
+            "slot_capacity": slot_capacity,
+            "current_password": current_password,
+        })
 
     def report(self):
         return self._call("GET", "/admin/report")
 
-    def reset_today(self):
-        return self._call("POST", "/admin/reset-today")
+    def reset_today(self, current_password):
+        return self._call("POST", "/admin/reset-today", {
+            "current_password": current_password,
+        })
 
     def users(self):
         return self._call("GET", "/admin/users")
 
-    def create_user(self, username, name, password, role, office):
-        body = {"username": username, "name": name, "password": password, "role": role}
+    def create_user(self, username, name, password, role, office, current_password):
+        body = {
+            "username": username,
+            "name": name,
+            "password": password,
+            "role": role,
+            "current_password": current_password,
+        }
         if role == "staff":
             body["office"] = office
         return self._call("POST", "/admin/users", body)
 
-    def delete_user(self, username):
-        return self._call("DELETE", f"/admin/users/{username}")
+    def delete_user(self, username, current_password):
+        return self._call("DELETE", f"/admin/users/{username}", {
+            "current_password": current_password,
+        })
 
-    def add_closure(self, date_iso, name):
-        return self._call("POST", "/admin/closures", {"date": date_iso, "name": name})
+    def add_closure(self, date_iso, name, current_password):
+        return self._call("POST", "/admin/closures", {
+            "date": date_iso,
+            "name": name,
+            "current_password": current_password,
+        })
 
-    def remove_closure(self, date_iso):
-        return self._call("DELETE", f"/admin/closures/{date_iso}")
+    def remove_closure(self, date_iso, current_password):
+        return self._call("DELETE", f"/admin/closures/{date_iso}", {
+            "current_password": current_password,
+        })

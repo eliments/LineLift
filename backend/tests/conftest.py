@@ -1,9 +1,11 @@
+
 import sys
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
+from cryptography.fernet import Fernet
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from linelift import create_app  # noqa: E402
@@ -28,8 +30,15 @@ def clock():
 @pytest.fixture(params=["memory", "sqlite"])
 def app(clock, request):
     """Every test runs twice: against the in-memory repository and against the SQLite database."""
-    return create_app({"TESTING": True, "CLOCK": clock, "SECRET_KEY": "x" * 40, "JWT_SECRET_KEY": "x" * 40,
-                       "REPOSITORY": request.param, "DATABASE_PATH": ":memory:"})
+    return create_app({
+        "TESTING": True,
+        "CLOCK": clock,
+        "SECRET_KEY": "x" * 40,
+        "JWT_SECRET_KEY": "x" * 40,
+        "FIELD_KEY": Fernet.generate_key().decode("ascii"),
+        "REPOSITORY": request.param,
+        "DATABASE_PATH": ":memory:",
+    })
 
 
 @pytest.fixture

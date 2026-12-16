@@ -37,7 +37,11 @@ class MemoryRepository(Repository):
         with self._lock:
             if user["username"] in self._users:
                 raise DuplicateUser(user["username"])
-            self._users[user["username"]] = dict(user)
+
+            account = dict(user)
+            account.setdefault("is_active", True)
+
+            self._users[user["username"]] = account
 
     def list_users(self):
         with self._lock:
@@ -46,6 +50,24 @@ class MemoryRepository(Repository):
     def delete_user(self, username):
         with self._lock:
             return self._users.pop(username, None) is not None
+
+    def update_password_hash(self, username, password_hash):
+        with self._lock:
+            user = self._users.get(username)
+            if user is None:
+                return False
+            user["password_hash"] = password_hash
+            return True
+
+    def set_user_active(self, username, is_active):
+        with self._lock:
+            user = self._users.get(username)
+
+            if user is None:
+                return False
+
+            user["is_active"] = bool(is_active)
+            return True
 
     # offices
     def list_offices(self):

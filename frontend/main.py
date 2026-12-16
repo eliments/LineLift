@@ -9,7 +9,7 @@ import theme as T
 from api import Api, ApiError
 from screens import admin, auth, home, splash, staff, student
 
-FOOTER = ("© 2026 LineLift • Developed by Carla Eloisa Relorcasa, Joseph Ryan Peñaflor and Dean Victor Flores")
+FOOTER = "© 2026 LineLift • Developed by Carla Eloisa Relorcasa, Joseph Ryan Peñaflor and Dean Victor Flores"
 MARGIN = 12   # gap between the window edge and the outlined frame
 
 
@@ -27,14 +27,18 @@ class App:
         page.title = "LineLift"
         page.padding = 0
         page.theme_mode = ft.ThemeMode.LIGHT
-        page.on_resize = self.on_resize
 
         self.header = ft.Column(horizontal_alignment=ft.CrossAxisAlignment.CENTER, spacing=6)
         self.content = ft.Column(spacing=14, horizontal_alignment=ft.CrossAxisAlignment.STRETCH)
         self.holder = ft.Container(content=self.content, width=self.content_width(), padding=ft.Padding.only(bottom=24))
-        self.top = ft.Container(content=ft.Column([self.header, self.holder], spacing=14,
-                                                  horizontal_alignment=ft.CrossAxisAlignment.CENTER),
-                                min_height=self.min_height(), padding=ft.Padding.only(top=16))
+        self.top = ft.Container(
+            content=ft.Column(
+                [self.header, self.holder],
+                spacing=14,
+                horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            padding=ft.Padding.only(top=16),
+        )
         footer = ft.Container(content=T.text(FOOTER, 13, color=T.a(T.WHITE, 0.78), text_align=ft.TextAlign.CENTER),
                               padding=16, border=ft.Border.only(top=ft.BorderSide(1, T.a(T.WHITE, 0.16))),
                               alignment=ft.Alignment.CENTER)
@@ -51,6 +55,7 @@ class App:
             content=ft.Stack(expand=True, controls=[glow("#C47A4E", ft.Alignment(-1.1, 0.0)),
                                                     glow("#1473B7", ft.Alignment(1.1, -1.1)), frame]))
         page.add(self.root)
+        page.on_resize = self.on_resize
         self.render()
         page.run_task(self.poll)
 
@@ -66,7 +71,7 @@ class App:
         return max(320, (self.page.height or 800) - 2 * MARGIN - (100 if self.mobile else 64))
 
     def on_resize(self, e):
-        self.holder.width, self.top.min_height = self.content_width(), self.min_height()
+        self.holder.width = self.content_width()
         if self.mobile != self._mobile:
             self._mobile = self.mobile
             self.render()

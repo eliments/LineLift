@@ -49,7 +49,7 @@ def build(app):
         ft.Container(height=14),
         ft.Row([T.lockup(78 if m else 116)], alignment=ft.MainAxisAlignment.CENTER),
         ft.Container(height=10),
-        ft.Row([T.gradient_button("Get Started", lambda e: app.start())], alignment=ft.MainAxisAlignment.CENTER),
+        ft.Row([T.gradient_button("Get Started", lambda e: app.go("login"))], alignment=ft.MainAxisAlignment.CENTER),
         ft.Container(height=36 if m else 52),
         ft.Row([T.text("P R E V I E W", 15, T.W.W_600, T.SOFT)], alignment=ft.MainAxisAlignment.CENTER),
         ft.Container(content=preview, padding=18 if m else 26, border_radius=14,

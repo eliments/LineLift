@@ -1,0 +1,12 @@
+{
+  "name": "LineLift",
+  "short_name": "LineLift",
+  "start_url": "/LineLift/",
+  "display": "standalone",
+  "background_color": "#0b132b",
+  "theme_color": "#0C7BB3",
+  "icons": [
+    { "src": "assets/logo-cspc.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/logo-cspc.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

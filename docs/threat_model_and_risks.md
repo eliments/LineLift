@@ -1,8 +1,8 @@
-# LineLift – Threat Model and Risk Assessment
+﻿# LineLift – Threat Model and Risk Assessment
 
-**Project:** LineLift – Queue and Appointment Management System  
-**Document:** Threat Model and Risk Assessment  
-**Prepared:** December 17, 2026  
+**Project:** LineLift – Queue and Appointment Management System
+**Document:** Threat Model and Risk Assessment
+**Prepared:** December 17, 2026
 **Scope:** Application security, user data protection, authentication, authorization, database security, and backup and recovery.
 
 ---
@@ -403,3 +403,33 @@ Automated backend tests provide evidence for important authentication, authoriza
 However, certain risks remain. These include default demo credentials, plaintext personal information in the SQLite database, protection of encryption keys, in-memory login throttling, backup storage security, and limitations of local audit-log protection.
 
 The project should therefore be considered a system with implemented security safeguards and identified residual risks, rather than a system guaranteed to be completely secure. The recommended treatments should be considered before production deployment.
+
+## 13. Risk Review Log
+
+**Review Date:** December 17, 2026
+**Review Basis:** Existing threat model, current implementation evidence, and automated backend test results.
+
+The original discovery dates were not recorded. The entries below document the risks reviewed on December 17, 2026, rather than claiming that this was their original discovery date.
+
+| Risk ID | Finding During Review | Handling / Current Status |
+|---|---|---|
+| R-01 | Demo account credentials may be exposed if default accounts remain enabled. | Demo account restrictions are documented. Disabling demo credentials before production remains a priority. |
+| R-02 | Unauthorized access to student records remains a concern. | Ownership and access restrictions are implemented and covered by backend tests. Continue reviewing protected routes. |
+| R-03 | Users may attempt to access functions beyond their assigned roles. | RBAC permissions and role checks are implemented and tested. Continue permission reviews when adding features. |
+| R-04 | Personal information stored in SQLite may be exposed. | Contact information encryption is implemented. Database file protection remains necessary. |
+| R-05 | Exposure or loss of encryption keys may compromise protected information. | Encryption is implemented, but secure key storage and recovery procedures remain necessary. |
+| R-06 | Repeated login attempts may compromise accounts. | Login throttling and escalating lockout are implemented and tested. Review protection before production deployment. |
+| R-07 | Stolen or misused JWTs may allow unauthorized sessions. | Token expiration, revocation, and active-account checks are implemented and tested. Continue protecting tokens and secrets. |
+| R-08 | Database corruption or data loss may interrupt operations. | SQLite backup and restore utilities are implemented and tested. Maintain regular backups and test recovery. |
+| R-09 | Audit records may be modified or their integrity compromised. | HMAC-SHA256 hash chaining is implemented. Protect the audit secret and log storage. |
+| R-10 | Malicious input may affect database operations or application behavior. | Parameterized SQL and input validation are implemented. Continue validating new inputs and routes. |
+| R-11 | Excessive requests may make services unavailable. | Request-size limits and login throttling exist. Comprehensive API-wide rate limiting remains recommended. |
+| R-12 | Unsecured backup files may expose personal information. | Backup integrity and overwrite protections are implemented and tested. Secure storage and encryption of backup files remain recommended. |
+
+### Review Outcome
+
+The review confirmed that several identified risks have corresponding implemented controls, supported by backend tests. However, implementation of a control does not automatically eliminate its associated risk.
+
+Risks involving demo credentials, encryption-key protection, database and backup storage, and production-level request protection require further attention before production deployment.
+
+The backend test run recorded 141 passing tests. This supports the tested controls but does not establish that all risks have been eliminated.

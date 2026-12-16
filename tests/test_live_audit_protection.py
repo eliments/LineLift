@@ -1,17 +1,21 @@
 
 import sqlite3
 
-from src.data.seed_demo import DATABASE_PATH
+from src.data.seed_demo import SCHEMA_PATH
 
 
-def test_live_audit_log_protection():
-    db = sqlite3.connect(DATABASE_PATH)
+def test_live_audit_log_protection(tmp_path):
+    database_path = tmp_path / "test_audit.db"
+    db = sqlite3.connect(database_path)
 
     try:
         db.execute("PRAGMA foreign_keys = ON")
+
+        schema = SCHEMA_PATH.read_text(encoding="utf-8")
+        db.executescript(schema)
+
         db.execute("BEGIN")
 
-        # Insert a temporary audit record.
         db.execute("""
             INSERT INTO audit_logs (actor_id, action)
             VALUES (NULL, 'TEST_AUDIT_PROTECTION')
@@ -21,7 +25,6 @@ def test_live_audit_log_protection():
             "SELECT last_insert_rowid()"
         ).fetchone()[0]
 
-        # Updating should be blocked.
         try:
             db.execute(
                 "UPDATE audit_logs SET action = ? WHERE id = ?",
@@ -31,7 +34,6 @@ def test_live_audit_log_protection():
         except sqlite3.IntegrityError:
             pass
 
-        # Deleting should be blocked.
         try:
             db.execute(
                 "DELETE FROM audit_logs WHERE id = ?",

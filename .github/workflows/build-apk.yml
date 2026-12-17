@@ -41,7 +41,7 @@ jobs:
       - name: Build Flet APK
         working-directory: frontend
         run: |
-          flet build apk main.py --yes --project "LineLift" --description "CSPC Smart Queue Tracking System"
+          flet build apk . --yes --project "LineLift" --description "CSPC Smart Queue Tracking System"
           mv build/apk/app-release.apk build/apk/LineLift.apk
 
       - name: Upload LineLift.apk to v1.1.0 Release

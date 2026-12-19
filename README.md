@@ -157,3 +157,9 @@ Release information, version history, and project changes are documented in `CHA
 ## License
 
 See the `LICENSE` file.
+
+## Project Presentation
+
+Watch our LineLift capstone project presentation:
+
+Watch LineLift: https://youtu.be/sOT496cYwVQ
